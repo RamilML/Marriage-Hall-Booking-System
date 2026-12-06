@@ -15,6 +15,10 @@ composer.phar
 logs/
 *.sqlite
 *.sqlite3
+storage/*.sqlite
+storage/*.sqlite3
+storage/stub_data.json
+storage/rate_limits/
 
 # Cache and temporary files
 tmp/
