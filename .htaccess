@@ -1,0 +1,11 @@
+# Protect sensitive directories and files under Apache / MAMP
+Options -Indexes
+
+<FilesMatch "^\.env">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(src|config|database|storage|bin|tests|views|lang|includes)/ - [F,L]
+</IfModule>
