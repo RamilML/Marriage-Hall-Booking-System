@@ -78,8 +78,6 @@ return [
     'auth.register_btn' => 'Катталуу',
     'auth.create_account' => 'Кардар аккаунтун түзүү',
     'auth.have_account' => 'Аккаунтуңуз барбы',
-    'auth.demo_title' => 'Текшерүү үчүн демо-аккаунттар',
-    'auth.demo_subtitle' => 'php bin/seed.php аткарылгандан кийин тесттик аккаунттар жеткиликтүү:',
     'auth.welcome_msg' => 'Кош келиңиз, :name!',
     'auth.registered_msg' => 'Катталуу ийгиликтүү аяктады! Жеке кабинетке кош келиңиз.',
     'auth.logout_msg' => 'Сиз системадан чыктыңыз.',

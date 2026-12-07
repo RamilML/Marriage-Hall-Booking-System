@@ -78,8 +78,6 @@ return [
     'auth.register_btn' => 'Зарегистрироваться',
     'auth.create_account' => 'Создать аккаунт клиента',
     'auth.have_account' => 'Уже есть аккаунт',
-    'auth.demo_title' => 'Демо-аккаунты для проверки',
-    'auth.demo_subtitle' => 'После выполнения php bin/seed.php доступны тестовые учётные записи:',
     'auth.welcome_msg' => 'Добро пожаловать, :name!',
     'auth.registered_msg' => 'Регистрация завершена! Добро пожаловать в личный кабинет.',
     'auth.logout_msg' => 'Вы вышли из системы.',
