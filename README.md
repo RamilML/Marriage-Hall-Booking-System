@@ -16,7 +16,7 @@ marriage-hall/
 ├── admin/           # dashboard.php, venues.php, users.php, reviews.php, logs.php, integration.php
 ├── api/             # AJAX JSON endpoints (notifications.php, bookings.php, reviews.php)
 ├── src/             # Ядро, безопасность, репозитории, сервисы, шлюзы
-├── database/        # Миграции MySQL/SQLite (4 таблицы) и stub-фикстуры
+├── database/        # Миграции MySQL/SQLite (все 12 таблиц) и фикстуры
 └── tests/           # Unit, Security, Translator и End-to-End тесты
 ```
 

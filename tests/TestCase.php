@@ -8,9 +8,8 @@ use App\Core\Application;
 use App\Core\Database;
 use App\Core\Request;
 use App\Core\Response;
-use App\Integration\Stub\StubBookingGateway;
-use App\Integration\Stub\StubStore;
-use App\Integration\Stub\StubVenueGateway;
+use App\Integration\Pdo\PdoBookingGateway;
+use App\Integration\Pdo\PdoVenueGateway;
 use App\Repositories\AdminLogRepository;
 use App\Repositories\NotificationRepository;
 use App\Repositories\ReviewRepository;
@@ -28,13 +27,12 @@ abstract class TestCase
     protected PDO $pdo;
     protected ArraySession $session;
     protected RateLimiter $rateLimiter;
-    protected StubStore $stubStore;
     protected UserRepository $users;
     protected ReviewRepository $reviews;
     protected NotificationRepository $notifications;
     protected AdminLogRepository $logs;
-    protected StubVenueGateway $venueGateway;
-    protected StubBookingGateway $bookingGateway;
+    protected PdoVenueGateway $venueGateway;
+    protected PdoBookingGateway $bookingGateway;
 
     public function setUp(): void
     {
@@ -51,17 +49,13 @@ abstract class TestCase
 
         $this->session = new ArraySession();
         $this->rateLimiter = new RateLimiter();
-        $this->stubStore = new StubStore(
-            $this->tempDir . '/stub_data.json',
-            $this->basePath . '/database/stub_fixtures.php'
-        );
 
         $this->users = new UserRepository($this->pdo);
         $this->reviews = new ReviewRepository($this->pdo);
         $this->notifications = new NotificationRepository($this->pdo);
         $this->logs = new AdminLogRepository($this->pdo);
-        $this->venueGateway = new StubVenueGateway($this->stubStore);
-        $this->bookingGateway = new StubBookingGateway($this->stubStore);
+        $this->venueGateway = new PdoVenueGateway($this->pdo);
+        $this->bookingGateway = new PdoBookingGateway($this->pdo);
     }
 
     public function tearDown(): void
@@ -82,8 +76,7 @@ abstract class TestCase
             $this->basePath,
             [
                 'integration' => [
-                    'mode' => 'stub',
-                    'stub_path' => $this->tempDir . '/stub_data.json',
+                    'mode' => 'database',
                 ],
             ],
             $this->session,
@@ -161,7 +154,66 @@ abstract class TestCase
             ]),
         ];
 
-        $this->stubStore->reset($ids);
+        $this->pdo->exec("INSERT INTO venue_categories (id, slug, name_ru, name_kg) VALUES (1, 'wedding-hall', 'Свадебный зал', 'Тойкана')");
+
+        $fixturesBuilder = require $this->basePath . '/database/stub_fixtures.php';
+        $fixtures = $fixturesBuilder($ids);
+
+        $venueStmt = $this->pdo->prepare(
+            'INSERT INTO venues (id, category_id, owner_id, name_ru, name_kg, description_ru, description_kg, city, district, address, capacity_min, capacity_max, price_per_person, status, rejection_reason, moderated_by, moderated_at, created_at, updated_at)
+             VALUES (:id, 1, :owner_id, :name_ru, :name_kg, :description_ru, :description_kg, :city, :district, :address, :capacity_min, :capacity_max, :price_per_person, :status, :rejection_reason, :moderated_by, :moderated_at, :created_at, :updated_at)'
+        );
+        $ownerStmt = $this->pdo->prepare('INSERT INTO venue_owners (venue_id, user_id, is_primary) VALUES (:venue_id, :user_id, 1)');
+        foreach ($fixtures['venues'] as $v) {
+            $venueStmt->execute([
+                ':id' => (int) $v['id'],
+                ':owner_id' => $v['owner_id'],
+                ':name_ru' => $v['name_ru'],
+                ':name_kg' => $v['name_kg'],
+                ':description_ru' => $v['description_ru'],
+                ':description_kg' => $v['description_kg'],
+                ':city' => $v['city'],
+                ':district' => $v['district'],
+                ':address' => $v['address'],
+                ':capacity_min' => $v['capacity_min'],
+                ':capacity_max' => $v['capacity_max'],
+                ':price_per_person' => $v['price_per_person'],
+                ':status' => $v['status'],
+                ':rejection_reason' => $v['rejection_reason'],
+                ':moderated_by' => $v['moderated_by'],
+                ':moderated_at' => $v['moderated_at'],
+                ':created_at' => $v['created_at'],
+                ':updated_at' => $v['updated_at'],
+            ]);
+            if (!empty($v['owner_id'])) {
+                $ownerStmt->execute([':venue_id' => (int) $v['id'], ':user_id' => (int) $v['owner_id']]);
+            }
+        }
+
+        $bookingStmt = $this->pdo->prepare(
+            'INSERT INTO bookings (id, user_id, venue_id, venue_name_ru, venue_name_kg, hall_name, event_date, guests_count, total_price, status, notes, cancellation_reason, cancelled_at, created_at, updated_at)
+             VALUES (:id, :user_id, :venue_id, :venue_name_ru, :venue_name_kg, :hall_name, :event_date, :guests_count, :total_price, :status, :notes, :cancellation_reason, :cancelled_at, :created_at, :updated_at)'
+        );
+        foreach ($fixtures['bookings'] as $b) {
+            $bookingStmt->execute([
+                ':id' => (int) $b['id'],
+                ':user_id' => (int) $b['user_id'],
+                ':venue_id' => (int) $b['venue_id'],
+                ':venue_name_ru' => $b['venue_name_ru'],
+                ':venue_name_kg' => $b['venue_name_kg'],
+                ':hall_name' => $b['hall_name'],
+                ':event_date' => $b['event_date'],
+                ':guests_count' => (int) $b['guests_count'],
+                ':total_price' => $b['total_price'],
+                ':status' => $b['status'],
+                ':notes' => $b['notes'],
+                ':cancellation_reason' => $b['cancellation_reason'],
+                ':cancelled_at' => $b['cancelled_at'],
+                ':created_at' => $b['created_at'],
+                ':updated_at' => $b['updated_at'],
+            ]);
+        }
+
         return $ids;
     }
 
