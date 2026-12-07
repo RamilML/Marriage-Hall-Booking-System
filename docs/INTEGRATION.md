@@ -4,18 +4,18 @@
 
 Вся команда работает с одной общей базой данных `marriage_hall` и едиными именами полей: `venue_id`, `user_id`, `booking_id`, `created_at`, `updated_at`.
 
-### Распределение 12 таблиц
-- **Наша часть (4 таблицы — создаются миграциями `database/migrations/mysql_schema.sql` / `sqlite_schema.sql`)**:
+### Распределение 12 таблиц (все создаются миграциями `database/migrations/mysql_schema.sql` / `sqlite_schema.sql`)
+- **Модуль регистрации, администрирования и интеграции (4 таблицы)**:
   - `users` — клиенты, владельцы и администраторы
   - `reviews` — отзывы и рейтинги (`user_id`, `venue_id`, `booking_id`)
   - `notifications` — уведомления о статусе бронирования и модерации
   - `admin_logs` — аудит-лог действий администраторов
-- **Таблицы других участников команды (подключаются в режиме `INTEGRATION_MODE=database`)**:
-  - `venues` (`name_ru`, `name_kg`, `description_ru`, `description_kg`, `city`, `district`, `address`, `capacity_min`, `capacity_max`, `price_per_person`, `status`)
-  - `venue_photos`, `venue_categories`, `venue_owners` (`venue_id`, `user_id`)
-  - `bookings`, `venue_availability`, `payments`, `favorites`
+- **Смежные таблицы команды (8 таблиц)**:
+  - `venue_categories`, `venues` (`name_ru`, `name_kg`, `description_ru`, `description_kg`, `city`, `district`, `address`, `capacity_min`, `capacity_max`, `price_per_person`, `status`)
+  - `venue_owners` (`venue_id`, `user_id`), `venue_photos`, `venue_availability`
+  - `bookings`, `payments` (`pending`, `paid`, `failed`), `favorites`
 
-После объединения всех таблиц в общей MySQL БД можно применить внешние ключи из `database/migrations/mysql_integration_fks.sql`.
+По умолчанию включён `INTEGRATION_MODE=database` — приложение работает напрямую со всеми 12 таблицами через `PdoVenueGateway` и `PdoBookingGateway`.
 
 ## 2. Переключение со Stub на общую БД (`INTEGRATION_MODE=database`)
 

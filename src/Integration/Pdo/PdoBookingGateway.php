@@ -11,15 +11,17 @@ use PDO;
 final class PdoBookingGateway implements BookingGatewayInterface
 {
     private string $table;
+    private string $venuesTable;
     /** @var array<string, string> */
     private array $cols;
 
     /**
-     * @param array{table?: string, columns?: array<string, string>} $mapping
+     * @param array{table?: string, venues_table?: string, columns?: array<string, string>} $mapping
      */
     public function __construct(private readonly PDO $pdo, array $mapping = [])
     {
         $this->table = $this->ident($mapping['table'] ?? 'bookings');
+        $this->venuesTable = $this->ident($mapping['venues_table'] ?? 'venues');
         $defaults = [
             'id' => 'id',
             'user_id' => 'user_id',
@@ -45,16 +47,19 @@ final class PdoBookingGateway implements BookingGatewayInterface
 
     public function findByUserId(int $userId, ?string $status = null): array
     {
-        $select = $this->selectColumns();
-        $sql = "SELECT {$select} FROM {$this->table} WHERE {$this->cols['user_id']} = :user_id";
+        $select = $this->selectColumns('b');
+        $sql = "SELECT {$select}
+                FROM {$this->table} b
+                LEFT JOIN {$this->venuesTable} v ON v.id = b.{$this->cols['venue_id']}
+                WHERE b.{$this->cols['user_id']} = :user_id";
         $params = [':user_id' => $userId];
 
         if ($status !== null && $status !== '') {
-            $sql .= " AND {$this->cols['status']} = :status";
+            $sql .= " AND b.{$this->cols['status']} = :status";
             $params[':status'] = $status;
         }
 
-        $sql .= " ORDER BY {$this->cols['event_date']} DESC";
+        $sql .= " ORDER BY b.{$this->cols['event_date']} DESC";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll();
@@ -62,8 +67,14 @@ final class PdoBookingGateway implements BookingGatewayInterface
 
     public function findById(int $id): ?array
     {
-        $select = $this->selectColumns();
-        $stmt = $this->pdo->prepare("SELECT {$select} FROM {$this->table} WHERE {$this->cols['id']} = :id LIMIT 1");
+        $select = $this->selectColumns('b');
+        $stmt = $this->pdo->prepare(
+            "SELECT {$select}
+             FROM {$this->table} b
+             LEFT JOIN {$this->venuesTable} v ON v.id = b.{$this->cols['venue_id']}
+             WHERE b.{$this->cols['id']} = :id
+             LIMIT 1"
+        );
         $stmt->execute([':id' => $id]);
         $row = $stmt->fetch();
         return $row === false ? null : $row;
@@ -71,16 +82,18 @@ final class PdoBookingGateway implements BookingGatewayInterface
 
     public function findAll(?string $status = null): array
     {
-        $select = $this->selectColumns();
-        $sql = "SELECT {$select} FROM {$this->table}";
+        $select = $this->selectColumns('b');
+        $sql = "SELECT {$select}
+                FROM {$this->table} b
+                LEFT JOIN {$this->venuesTable} v ON v.id = b.{$this->cols['venue_id']}";
         $params = [];
 
         if ($status !== null && $status !== '') {
-            $sql .= " WHERE {$this->cols['status']} = :status";
+            $sql .= " WHERE b.{$this->cols['status']} = :status";
             $params[':status'] = $status;
         }
 
-        $sql .= " ORDER BY {$this->cols['id']} DESC";
+        $sql .= " ORDER BY b.{$this->cols['id']} DESC";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll();
@@ -150,11 +163,19 @@ final class PdoBookingGateway implements BookingGatewayInterface
         ];
     }
 
-    private function selectColumns(): string
+    private function selectColumns(string $prefix = 'b'): string
     {
         $parts = [];
         foreach ($this->cols as $alias => $col) {
-            $parts[] = "{$col} AS {$alias}";
+            if ($alias === 'venue_name_ru') {
+                $parts[] = "COALESCE({$prefix}.{$col}, v.name_ru) AS {$alias}";
+                continue;
+            }
+            if ($alias === 'venue_name_kg') {
+                $parts[] = "COALESCE({$prefix}.{$col}, v.name_kg) AS {$alias}";
+                continue;
+            }
+            $parts[] = "{$prefix}.{$col} AS {$alias}";
         }
         return implode(', ', $parts);
     }

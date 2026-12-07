@@ -37,7 +37,7 @@ final class AdminServiceTest extends TestCase
             $this->bookingGateway,
             $notif,
             $bridge,
-            'stub',
+            'database',
             $tr
         );
     }

@@ -399,10 +399,6 @@ final class AdminService
         ?string $ip,
         ?string $ua
     ): array {
-        if ($this->integrationMode !== 'stub') {
-            return ['ok' => false, 'message' => 'Симулятор доступен только в режиме INTEGRATION_MODE=stub.'];
-        }
-
         $booking = $this->bookings->findById($bookingId);
         if ($booking === null) {
             throw new NotFoundException('Бронирование не найдено.');

@@ -18,4 +18,4 @@ $pdo = Database::connect($dbConfig, $basePath);
 Database::migrate($pdo, $driver, $basePath . '/database/migrations');
 
 echo "Миграция успешно выполнена (драйвер: {$driver}).\n";
-echo "Таблицы: users, reviews, notifications, admin_logs.\n";
+echo "Таблицы (12): users, venue_categories, venues, venue_owners, venue_photos, venue_availability, bookings, payments, favorites, reviews, notifications, admin_logs.\n";

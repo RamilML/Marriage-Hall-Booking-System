@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'mode' => $_ENV['INTEGRATION_MODE'] ?? 'stub',
+    'mode' => $_ENV['INTEGRATION_MODE'] ?? 'database',
     'stub_path' => $_ENV['STUB_DATA_PATH'] ?? 'storage/stub_data.json',
     'tables' => [
         'venues' => [
@@ -32,6 +32,7 @@ return [
         ],
         'bookings' => [
             'table' => 'bookings',
+            'venues_table' => 'venues',
             'columns' => [
                 'id' => 'id',
                 'user_id' => 'user_id',
