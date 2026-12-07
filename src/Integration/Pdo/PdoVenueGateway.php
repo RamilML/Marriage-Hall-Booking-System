@@ -75,9 +75,12 @@ final class PdoVenueGateway implements VenueGatewayInterface
         }
 
         $whereSql = $where === [] ? '' : 'WHERE ' . implode(' AND ', $where);
-        $sql = "SELECT {$select}, COALESCE(vo.user_id, v.{$this->cols['owner_id']}) AS owner_id
+        $sql = "SELECT {$select},
+                       COALESCE(
+                           (SELECT vo.user_id FROM {$this->ownersTable} vo WHERE vo.venue_id = v.{$this->cols['id']} ORDER BY vo.is_primary DESC, vo.id ASC LIMIT 1),
+                           v.{$this->cols['owner_id']}
+                       ) AS owner_id
                 FROM {$this->table} v
-                LEFT JOIN {$this->ownersTable} vo ON vo.venue_id = v.{$this->cols['id']}
                 {$whereSql}
                 ORDER BY v.{$this->cols['id']} ASC";
 
@@ -93,9 +96,12 @@ final class PdoVenueGateway implements VenueGatewayInterface
     {
         $select = $this->selectColumns('v');
         $stmt = $this->pdo->prepare(
-            "SELECT {$select}, COALESCE(vo.user_id, v.{$this->cols['owner_id']}) AS owner_id
+            "SELECT {$select},
+                    COALESCE(
+                        (SELECT vo.user_id FROM {$this->ownersTable} vo WHERE vo.venue_id = v.{$this->cols['id']} ORDER BY vo.is_primary DESC, vo.id ASC LIMIT 1),
+                        v.{$this->cols['owner_id']}
+                    ) AS owner_id
              FROM {$this->table} v
-             LEFT JOIN {$this->ownersTable} vo ON vo.venue_id = v.{$this->cols['id']}
              WHERE v.{$this->cols['id']} = :id
              LIMIT 1"
         );
