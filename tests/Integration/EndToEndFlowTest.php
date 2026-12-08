@@ -23,14 +23,18 @@ final class EndToEndFlowTest extends TestCase
         ]);
         $this->assertSame(302, $reg->status());
 
-        // 2. Edit profile
-        $prof = $this->httpPost($app, '/client/profile.php', [
+        // 2. View settings page and edit profile
+        $settingsPage = $this->httpGet($app, '/client/settings.php');
+        $this->assertSame(200, $settingsPage->status());
+
+        $prof = $this->httpPost($app, '/client/settings.php', [
             'action' => 'profile',
             'full_name' => 'Динара Токторова-Ким',
             'email' => 'dinara@toizal.kg',
             'phone' => '+996555778800',
         ]);
         $this->assertSame(302, $prof->status());
+        $this->assertContainsString('/client/settings.php', (string) $prof->header('Location'));
         $this->assertSame('Динара Токторова-Ким', $this->users->findByEmail('dinara@toizal.kg')['full_name']);
 
         // 3. Logout (POST with CSRF)
@@ -87,6 +91,14 @@ final class EndToEndFlowTest extends TestCase
             'password' => 'Admin1234!',
         ]);
         $this->assertSame(302, $adminLogin->status());
+
+        // Admin sees admin navigation without client bookings/cabinet links and redirects away from /client/profile.php
+        $adminDash = $this->httpGet($app, '/admin/dashboard.php');
+        $this->assertSame(200, $adminDash->status());
+        $this->assertNotContainsString('/booking/my_bookings.php', $adminDash->body());
+        $adminRedirect = $this->httpGet($app, '/client/profile.php');
+        $this->assertSame(302, $adminRedirect->status());
+        $this->assertContainsString('/admin/dashboard.php', (string) $adminRedirect->header('Location'));
 
         // 9. Approve pending venue #3
         $modVenue = $this->httpPost($app, '/admin/venues.php', [

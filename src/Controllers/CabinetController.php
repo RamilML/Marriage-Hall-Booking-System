@@ -37,6 +37,9 @@ final class CabinetController
     public function dashboard(Request $request): Response
     {
         $user = $this->authService->currentUser();
+        if (($user['role'] ?? '') === 'admin') {
+            return Response::redirect($this->url('/admin/dashboard.php'));
+        }
         $userId = (int) $user['id'];
 
         $bookingCounts = $this->bookings->countByUserId($userId);
@@ -49,6 +52,16 @@ final class CabinetController
             'bookingCounts' => $bookingCounts,
             'recentBookings' => $recentBookings,
             'recentNotifications' => $recentNotifications,
+        ]));
+    }
+
+    public function settings(Request $request): Response
+    {
+        $user = $this->authService->currentUser();
+
+        return Response::html($this->view->render('cabinet/settings', [
+            'pageTitle' => $this->translator->t('cabinet.settings_title') . ' — ' . $this->translator->t('brand.name'),
+            'user' => $user,
         ]));
     }
 
@@ -75,7 +88,7 @@ final class CabinetController
             $this->flash->success($this->translator->t('cabinet.profile_updated'));
         }
 
-        return Response::redirect($this->url('/client/profile.php'));
+        return Response::redirect($this->url('/client/settings.php'));
     }
 
     public function updatePassword(Request $request): Response
@@ -97,7 +110,7 @@ final class CabinetController
             $this->flash->success($this->translator->t('cabinet.password_updated'));
         }
 
-        return Response::redirect($this->url('/client/profile.php'));
+        return Response::redirect($this->url('/client/settings.php'));
     }
 
     public function bookings(Request $request): Response
@@ -108,6 +121,9 @@ final class CabinetController
         }
 
         $user = $this->authService->currentUser();
+        if (($user['role'] ?? '') === 'admin') {
+            return Response::redirect($this->url('/admin/dashboard.php'));
+        }
         $userId = (int) $user['id'];
         $statusFilter = trim((string) $request->query('status', ''));
 
