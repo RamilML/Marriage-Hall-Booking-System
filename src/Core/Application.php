@@ -390,9 +390,11 @@ final class Application
         $this->router->post('/auth/register.php', [$auth, 'register'], ['guest']);
         $this->router->post('/auth/logout.php', [$auth, 'logout'], ['auth']);
 
-        // Client Profile, Bookings & Notifications
+        // Client Profile, Settings, Bookings & Notifications
         $this->router->get('/client/profile.php', [$cabinet, 'dashboard'], ['auth']);
         $this->router->post('/client/profile.php', [$cabinet, 'handleProfilePost'], ['auth']);
+        $this->router->get('/client/settings.php', [$cabinet, 'settings'], ['auth']);
+        $this->router->post('/client/settings.php', [$cabinet, 'handleProfilePost'], ['auth']);
         $this->router->get('/booking/my_bookings.php', [$cabinet, 'bookings'], ['auth']);
         $this->router->post('/booking/my_bookings.php', [$cabinet, 'handleBookingPost'], ['auth']);
         $this->router->get('/client/notifications.php', [$notif, 'index'], ['auth']);
