@@ -23,31 +23,38 @@ $switchLang = static function (string $target) use ($translator, $path, $query, 
     <script src="<?= $e($url('/assets/js/app.js')) ?>" defer></script>
 </head>
 <body>
+<?php
+$isAdmin = !empty($currentUser) && ($currentUser['role'] ?? '') === 'admin';
+?>
 <header class="site-header">
     <div class="container header-inner">
-        <a class="brand" href="<?= $e($url('/client/reviews.php')) ?>">
+        <a class="brand" href="<?= $e($url($isAdmin ? '/admin/dashboard.php' : '/client/reviews.php')) ?>">
             <span class="brand-mark">ТЗ</span>
             <span><?= $e($t('brand.name')) ?></span>
         </a>
 
         <nav class="nav-links" aria-label="Основная навигация">
-            <a class="nav-link<?= $path === '/client/reviews.php' ? ' active' : '' ?>" href="<?= $e($url('/client/reviews.php')) ?>"><?= $e($t('nav.reviews')) ?></a>
-
-            <?php if (!empty($currentUser)): ?>
-                <a class="nav-link<?= $path === '/client/profile.php' ? ' active' : '' ?>" href="<?= $e($url('/client/profile.php')) ?>"><?= $e($t('nav.cabinet')) ?></a>
+            <?php if ($isAdmin): ?>
+                <a class="nav-link<?= str_starts_with($path, '/admin/') ? ' active' : '' ?>" href="<?= $e($url('/admin/dashboard.php')) ?>"><?= $e($t('nav.admin')) ?></a>
+                <a class="nav-link<?= $path === '/client/settings.php' ? ' active' : '' ?>" href="<?= $e($url('/client/settings.php')) ?>"><?= $e($t('cabinet.settings_btn')) ?></a>
+                <form class="inline-form" method="post" action="<?= $e($url('/auth/logout.php')) ?>">
+                    <?= $csrfField ?>
+                    <button type="submit" class="btn btn-secondary btn-sm"><?= $e($t('nav.logout')) ?> (<?= $e($currentUser['full_name'] ?? '') ?>)</button>
+                </form>
+            <?php elseif (!empty($currentUser)): ?>
+                <a class="nav-link<?= $path === '/client/reviews.php' ? ' active' : '' ?>" href="<?= $e($url('/client/reviews.php')) ?>"><?= $e($t('nav.reviews')) ?></a>
+                <a class="nav-link<?= ($path === '/client/profile.php' || $path === '/client/settings.php') ? ' active' : '' ?>" href="<?= $e($url('/client/profile.php')) ?>"><?= $e($t('nav.cabinet')) ?></a>
                 <a class="nav-link<?= $path === '/booking/my_bookings.php' ? ' active' : '' ?>" href="<?= $e($url('/booking/my_bookings.php')) ?>"><?= $e($t('nav.bookings')) ?></a>
                 <a class="nav-link<?= $path === '/client/notifications.php' ? ' active' : '' ?>" href="<?= $e($url('/client/notifications.php')) ?>">
                     <?= $e($t('nav.notifications')) ?>
                     <span id="nav-unread-count" class="badge-count<?= ($unreadNotificationsCount ?? 0) === 0 ? ' hidden' : '' ?>"><?= (int) ($unreadNotificationsCount ?? 0) ?></span>
                 </a>
-                <?php if (($currentUser['role'] ?? '') === 'admin'): ?>
-                    <a class="nav-link<?= str_starts_with($path, '/admin/') ? ' active' : '' ?>" href="<?= $e($url('/admin/dashboard.php')) ?>"><?= $e($t('nav.admin')) ?></a>
-                <?php endif; ?>
                 <form class="inline-form" method="post" action="<?= $e($url('/auth/logout.php')) ?>">
                     <?= $csrfField ?>
                     <button type="submit" class="btn btn-secondary btn-sm"><?= $e($t('nav.logout')) ?> (<?= $e($currentUser['full_name'] ?? '') ?>)</button>
                 </form>
             <?php else: ?>
+                <a class="nav-link<?= $path === '/client/reviews.php' ? ' active' : '' ?>" href="<?= $e($url('/client/reviews.php')) ?>"><?= $e($t('nav.reviews')) ?></a>
                 <a class="nav-link<?= $path === '/auth/login.php' ? ' active' : '' ?>" href="<?= $e($url('/auth/login.php')) ?>"><?= $e($t('nav.login')) ?></a>
                 <a class="btn btn-primary btn-sm" href="<?= $e($url('/auth/register.php')) ?>"><?= $e($t('nav.register')) ?></a>
             <?php endif; ?>
