@@ -9,6 +9,7 @@ use App\Contracts\VenueGatewayInterface;
 use App\Controllers\AdminController;
 use App\Controllers\ApiController;
 use App\Controllers\AuthController;
+use App\Controllers\BookingController;
 use App\Controllers\CabinetController;
 use App\Controllers\NotificationController;
 use App\Controllers\ReviewController;
@@ -22,6 +23,7 @@ use App\Integration\Stub\StubBookingGateway;
 use App\Integration\Stub\StubStore;
 use App\Integration\Stub\StubVenueGateway;
 use App\Repositories\AdminLogRepository;
+use App\Repositories\BookingRepository;
 use App\Repositories\NotificationRepository;
 use App\Repositories\ReviewRepository;
 use App\Repositories\UserRepository;
@@ -32,6 +34,7 @@ use App\Security\SessionInterface;
 use App\Services\AdminService;
 use App\Services\AuthService;
 use App\Services\BookingCancellationService;
+use App\Services\BookingService;
 use App\Services\NotificationService;
 use App\Services\ReviewService;
 use PDO;
@@ -378,6 +381,17 @@ final class Application
             $reviewService,
             $this->translator
         );
+        $bookingRepo = new BookingRepository($this->pdo);
+        $bookingService = new BookingService($bookingRepo, $notificationService, $this->rateLimiter, $this->translator);
+        $booking = new BookingController(
+            $this->view,
+            $this->flash,
+            $authService,
+            $bookingService,
+            $bookingRepo,
+            $this->translator,
+            $this->baseUrl
+        );
 
         // Public
         $this->router->get('/client/reviews.php', [$reviews, 'index']);
@@ -417,6 +431,7 @@ final class Application
         $this->router->post('/api/notifications.php', [$api, 'notifications'], ['auth']);
         $this->router->post('/api/bookings.php', [$api, 'bookings'], ['auth']);
         $this->router->get('/api/reviews.php', [$api, 'reviews']);
+        $this->router->get('/api/availability.php', [$booking, 'availability']);
     }
 
     private function renderError(int $status, string $message): Response
