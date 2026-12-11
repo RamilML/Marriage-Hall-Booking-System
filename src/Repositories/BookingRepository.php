@@ -85,6 +85,17 @@ final class BookingRepository
         return (int) $stmt->fetchColumn() > 0;
     }
 
+        public function approvedVenues(): array
+    {
+        $stmt = $this->pdo->query(
+            "SELECT id, name_ru, name_kg, city, district, capacity_min, capacity_max, price_per_person
+             FROM venues
+             WHERE status = 'approved'
+             ORDER BY id"
+        );
+        return $stmt->fetchAll();
+    }
+
     public function insert(array $data): int
     {
         $stmt = $this->pdo->prepare(
