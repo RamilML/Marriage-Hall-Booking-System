@@ -432,6 +432,8 @@ final class Application
         $this->router->post('/api/bookings.php', [$api, 'bookings'], ['auth']);
         $this->router->get('/api/reviews.php', [$api, 'reviews']);
         $this->router->get('/api/availability.php', [$booking, 'availability']);
+        $this->router->get('/booking/calendar.php', [$booking, 'calendar']);
+        $this->router->post('/booking/calendar.php', [$booking, 'create'], ['auth']);
     }
 
     private function renderError(int $status, string $message): Response
