@@ -1,0 +1,229 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Core\Translator;
+use App\Repositories\BookingRepository;
+use App\Security\RateLimiter;
+use App\Security\Sanitizer;
+use DateTimeImmutable;
+use PDOException;
+
+final class BookingService
+{
+    private const TIME_PATTERN = '/^([01]\d|2[0-3]):[0-5]\d$/';
+    private const MAX_DAYS_AHEAD = 730;
+
+    public function __construct(
+        private readonly BookingRepository $repository,
+        private readonly NotificationService $notifications,
+        private readonly RateLimiter $rateLimiter,
+        private readonly Translator $translator,
+    ) {
+    }
+
+    public function monthAvailability(int $venueId, int $year, int $month, ?DateTimeImmutable $now = null): array
+    {
+        $now ??= new DateTimeImmutable('now');
+        if ($month < 1 || $month > 12 || $year < 2000 || $year > 2100) {
+            return [];
+        }
+
+        $first = DateTimeImmutable::createFromFormat('!Y-n-j', $year . '-' . $month . '-1');
+        if ($first === false) {
+            return [];
+        }
+
+        $last = $first->modify('last day of this month');
+        $next = $first->modify('first day of next month');
+        $today = $now->setTime(0, 0);
+
+        $days = [];
+        for ($d = $first; $d <= $last; $d = $d->modify('+1 day')) {
+            $days[$d->format('Y-m-d')] = $d <= $today ? 'past' : 'free';
+        }
+
+        foreach ($this->repository->activeBookingDays($venueId, $first->format('Y-m-d'), $next->format('Y-m-d')) as $row) {
+            $key = (string) $row['booked_day'];
+            if (!isset($days[$key]) || $days[$key] === 'past') {
+                continue;
+            }
+            if ($row['status'] === 'confirmed') {
+                $days[$key] = 'busy';
+            } elseif ($days[$key] !== 'busy') {
+                $days[$key] = 'pending';
+            }
+        }
+
+        foreach ($this->repository->blockedDays($venueId, $first->format('Y-m-d'), $next->format('Y-m-d')) as $key) {
+            if (isset($days[$key]) && $days[$key] !== 'past') {
+                $days[$key] = 'busy';
+            }
+        }
+
+        return $days;
+    }
+
+    public function createBooking(array $user, int $venueId, array $input, string $ip, ?DateTimeImmutable $now = null): array
+    {
+        $now ??= new DateTimeImmutable('now');
+        $userId = (int) ($user['id'] ?? 0);
+
+        if (($user['role'] ?? '') !== 'client') {
+            return $this->fail('venue_id', 'booking.err_role');
+        }
+
+        $rateKey = 'booking:' . $userId . ':' . $ip;
+        if ($this->rateLimiter->tooManyAttempts($rateKey, 10, 600)) {
+            return $this->fail('event_date', 'booking.err_rate');
+        }
+
+        $venue = $this->repository->findVenue($venueId);
+        if ($venue === null || ($venue['status'] ?? '') !== 'approved') {
+            return $this->fail('venue_id', 'booking.err_venue');
+        }
+
+        $errors = [];
+        $dayRaw = Sanitizer::cleanString((string) ($input['event_date'] ?? ''));
+        $timeRaw = Sanitizer::cleanString((string) ($input['event_time'] ?? ''));
+        $notes = Sanitizer::cleanMultiline((string) ($input['notes'] ?? ''));
+        $min = (int) $venue['capacity_min'];
+        $max = (int) $venue['capacity_max'];
+
+        $day = $this->parseDay($dayRaw);
+        if ($day === null) {
+            $errors['event_date'] = $this->t('booking.err_date_format');
+        } else {
+            $today = $now->setTime(0, 0);
+            if ($day <= $today) {
+                $errors['event_date'] = $this->t('booking.err_date_past');
+            } elseif ($day > $today->modify('+' . self::MAX_DAYS_AHEAD . ' days')) {
+                $errors['event_date'] = $this->t('booking.err_date_far');
+            }
+        }
+
+        if (preg_match(self::TIME_PATTERN, $timeRaw) !== 1) {
+            $errors['event_time'] = $this->t('booking.err_time');
+        }
+
+        $guests = filter_var($input['guests_count'] ?? '', FILTER_VALIDATE_INT);
+        if ($guests === false || $guests < $min || $guests > $max) {
+            $errors['guests_count'] = $this->t('booking.err_guests', ['min' => $min, 'max' => $max]);
+        }
+
+        if (mb_strlen($notes, 'UTF-8') > 500) {
+            $errors['notes'] = $this->t('booking.err_notes');
+        }
+
+        if ($errors !== []) {
+            return ['ok' => false, 'errors' => $errors, 'message' => (string) reset($errors)];
+        }
+
+        $this->rateLimiter->hit($rateKey, 600);
+
+        $dayKey = $day->format('Y-m-d');
+        $total = round($guests * (float) $venue['price_per_person'], 2);
+        $stamp = $now->format('Y-m-d H:i:s');
+
+        $this->repository->begin();
+        try {
+            if ($this->repository->isDayBlocked($venueId, $dayKey)) {
+                $this->repository->rollBack();
+                return $this->fail('event_date', 'booking.err_blocked');
+            }
+
+            if ($this->repository->isDayTaken($venueId, $dayKey)) {
+                $this->repository->rollBack();
+                return $this->fail('event_date', 'booking.err_taken');
+            }
+
+            $bookingId = $this->repository->insert([
+                'user_id' => $userId,
+                'venue_id' => $venueId,
+                'venue_name_ru' => $venue['name_ru'],
+                'venue_name_kg' => $venue['name_kg'],
+                'event_date' => $dayKey . ' ' . $timeRaw . ':00',
+                'guests_count' => $guests,
+                'total_price' => $total,
+                'deposit_amount' => (float) $venue['deposit_amount'],
+                'status' => 'pending',
+                'notes' => $notes !== '' ? $notes : null,
+                'created_at' => $stamp,
+                'updated_at' => $stamp,
+            ]);
+
+            $this->repository->commit();
+        } catch (PDOException $e) {
+            $this->repository->rollBack();
+            if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
+                return $this->fail('event_date', 'booking.err_taken');
+            }
+            throw $e;
+        }
+
+        $this->notifyParties($user, $venue, $bookingId, $dayKey . ' ' . $timeRaw, $guests);
+
+        return [
+            'ok' => true,
+            'booking_id' => $bookingId,
+            'message' => $this->t('booking.created', ['id' => $bookingId]),
+        ];
+    }
+
+    private function notifyParties(array $user, array $venue, int $bookingId, string $when, int $guests): void
+    {
+        $userId = (int) $user['id'];
+        $params = [
+            'id' => $bookingId,
+            'venue' => $this->translator->localized($venue, 'name'),
+            'date' => $when,
+            'guests' => $guests,
+            'client' => (string) ($user['full_name'] ?? ''),
+        ];
+
+        $this->notifications->notify(
+            $userId,
+            'booking_created',
+            $this->t('booking.notify_client_title', $params),
+            $this->t('booking.notify_client_msg', $params),
+            'booking',
+            $bookingId,
+            '/booking/my_bookings.php?id=' . $bookingId
+        );
+
+        $ownerId = (int) ($venue['owner_id'] ?? 0);
+        if ($ownerId > 0 && $ownerId !== $userId) {
+            $this->notifications->notify(
+                $ownerId,
+                'booking_new',
+                $this->t('booking.notify_owner_title', $params),
+                $this->t('booking.notify_owner_msg', $params),
+                'booking',
+                $bookingId,
+                '/client/notifications.php'
+            );
+        }
+    }
+
+    private function parseDay(string $value): ?DateTimeImmutable
+    {
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        if ($date === false || $date->format('Y-m-d') !== $value) {
+            return null;
+        }
+        return $date;
+    }
+
+    private function fail(string $field, string $key, array $params = []): array
+    {
+        $message = $this->t($key, $params);
+        return ['ok' => false, 'errors' => [$field => $message], 'message' => $message];
+    }
+
+    private function t(string $key, array $params = []): string
+    {
+        return $this->translator->t($key, $params);
+    }
+}
