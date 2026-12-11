@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use PDO;
+
+final class BookingRepository
+{
+    public function __construct(private readonly PDO $pdo)
+    {
+    }
+
+    public function findVenue(int $venueId): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, owner_id, name_ru, name_kg, capacity_min, capacity_max, price_per_person, deposit_amount, status
+             FROM venues
+             WHERE id = :id
+             LIMIT 1'
+        );
+        $stmt->execute([':id' => $venueId]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    public function activeBookingDays(int $venueId, string $fromDay, string $toDayExclusive): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT DATE(event_date) AS booked_day, status
+             FROM bookings
+             WHERE venue_id = :venue_id
+               AND status IN ('pending', 'confirmed')
+               AND event_date >= :from_day
+               AND event_date < :to_day"
+        );
+        $stmt->execute([
+            ':venue_id' => $venueId,
+            ':from_day' => $fromDay,
+            ':to_day' => $toDayExclusive,
+        ]);
+        return $stmt->fetchAll();
+    }
+
+    public function blockedDays(int $venueId, string $fromDay, string $toDayExclusive): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT available_date
+             FROM venue_availability
+             WHERE venue_id = :venue_id
+               AND status IN ('blocked', 'booked')
+               AND available_date >= :from_day
+               AND available_date < :to_day"
+        );
+        $stmt->execute([
+            ':venue_id' => $venueId,
+            ':from_day' => $fromDay,
+            ':to_day' => $toDayExclusive,
+        ]);
+        return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    public function isDayBlocked(int $venueId, string $day): bool
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT COUNT(*) FROM venue_availability
+             WHERE venue_id = :venue_id
+               AND available_date = :day
+               AND status IN ('blocked', 'booked')"
+        );
+        $stmt->execute([':venue_id' => $venueId, ':day' => $day]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    public function isDayTaken(int $venueId, string $day): bool
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT COUNT(*) FROM bookings
+             WHERE venue_id = :venue_id
+               AND DATE(event_date) = :day
+               AND status IN ('pending', 'confirmed')"
+        );
+        $stmt->execute([':venue_id' => $venueId, ':day' => $day]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    public function insert(array $data): int
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO bookings
+                (user_id, venue_id, venue_name_ru, venue_name_kg, event_date, guests_count,
+                 total_price, deposit_amount, status, notes, created_at, updated_at)
+             VALUES
+                (:user_id, :venue_id, :venue_name_ru, :venue_name_kg, :event_date, :guests_count,
+                 :total_price, :deposit_amount, :status, :notes, :created_at, :updated_at)'
+        );
+        $stmt->execute([
+            ':user_id' => $data['user_id'],
+            ':venue_id' => $data['venue_id'],
+            ':venue_name_ru' => $data['venue_name_ru'],
+            ':venue_name_kg' => $data['venue_name_kg'],
+            ':event_date' => $data['event_date'],
+            ':guests_count' => $data['guests_count'],
+            ':total_price' => $data['total_price'],
+            ':deposit_amount' => $data['deposit_amount'],
+            ':status' => $data['status'],
+            ':notes' => $data['notes'],
+            ':created_at' => $data['created_at'],
+            ':updated_at' => $data['updated_at'],
+        ]);
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    public function begin(): void
+    {
+        $this->pdo->beginTransaction();
+    }
+
+    public function commit(): void
+    {
+        if ($this->pdo->inTransaction()) {
+            $this->pdo->commit();
+        }
+    }
+
+    public function rollBack(): void
+    {
+        if ($this->pdo->inTransaction()) {
+            $this->pdo->rollBack();
+        }
+    }
+}
