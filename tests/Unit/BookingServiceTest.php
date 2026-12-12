@@ -10,6 +10,9 @@ use App\Services\BookingService;
 use App\Services\NotificationService;
 use DateTimeImmutable;
 use Tests\TestCase;
+use App\Core\Exceptions\ForbiddenException;
+use App\Core\Exceptions\NotFoundException;
+
 
 final class BookingServiceTest extends TestCase
 {
@@ -256,5 +259,86 @@ final class BookingServiceTest extends TestCase
                 $this->assertTrue($translator->t($key) !== $key, "{$key} missing in {$lang}");
             }
         }
+    }
+        private function confirmedBookingWithDeposit(float $deposit = 30000.0): int
+    {
+        $id = $this->insertBooking(1, '2030-08-10', 'confirmed');
+        $stmt = $this->pdo->prepare('UPDATE bookings SET deposit_amount = :a WHERE id = :id');
+        $stmt->execute([':a' => $deposit, ':id' => $id]);
+        return $id;
+    }
+
+    private function bookingOwnerUser(): array
+    {
+        return ['id' => $this->ids['client2'], 'role' => 'client', 'full_name' => 'Нурбек Токтогулов'];
+    }
+
+    private function paidDepositCount(int $bookingId): int
+    {
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM payments WHERE booking_id = :id AND payment_type = 'deposit' AND status = 'paid'");
+        $stmt->execute([':id' => $bookingId]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function testDepositIsPaidOnceAndBothSidesAreNotified(): void
+    {
+        $id = $this->confirmedBookingWithDeposit();
+        $payer = $this->bookingOwnerUser();
+        $ownerId = (int) $this->repository->findVenue(1)['owner_id'];
+        $clientBefore = $this->notifications->countUnread($this->ids['client2']);
+        $ownerBefore = $this->notifications->countUnread($ownerId);
+
+        $first = $this->service->payDeposit($payer, $id, '127.0.0.1', $this->now);
+        $this->assertTrue($first['ok'], 'Deposit should be accepted');
+
+        $stmt = $this->pdo->prepare('SELECT amount, status, payment_type, transaction_ref FROM payments WHERE booking_id = :id');
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch();
+        $this->assertEquals(30000, (float) $row['amount']);
+        $this->assertSame('paid', $row['status']);
+        $this->assertSame('deposit', $row['payment_type']);
+        $this->assertTrue(str_starts_with((string) $row['transaction_ref'], 'DEMO-'));
+
+        $this->assertEquals($clientBefore + 1, $this->notifications->countUnread($this->ids['client2']));
+        $this->assertEquals($ownerBefore + 1, $this->notifications->countUnread($ownerId));
+
+        $second = $this->service->payDeposit($payer, $id, '127.0.0.1', $this->now);
+        $this->assertFalse($second['ok']);
+        $this->assertSame(1, $this->paidDepositCount($id));
+    }
+
+    public function testDepositRequiresConfirmedBookingAndNonZeroAmount(): void
+    {
+        $payer = $this->bookingOwnerUser();
+
+        $pendingId = $this->insertBooking(1, '2030-08-11', 'pending');
+        $this->pdo->exec('UPDATE bookings SET deposit_amount = 30000 WHERE id = ' . $pendingId);
+        $this->assertFalse($this->service->payDeposit($payer, $pendingId, '127.0.0.1', $this->now)['ok']);
+
+        $cancelledId = $this->insertBooking(1, '2030-08-12', 'cancelled');
+        $this->pdo->exec('UPDATE bookings SET deposit_amount = 30000 WHERE id = ' . $cancelledId);
+        $this->assertFalse($this->service->payDeposit($payer, $cancelledId, '127.0.0.1', $this->now)['ok']);
+
+        $freeId = $this->confirmedBookingWithDeposit(0.0);
+        $this->assertFalse($this->service->payDeposit($payer, $freeId, '127.0.0.1', $this->now)['ok']);
+
+        $this->assertSame(0, $this->paidDepositCount($pendingId));
+        $this->assertSame(0, $this->paidDepositCount($cancelledId));
+        $this->assertSame(0, $this->paidDepositCount($freeId));
+    }
+
+    public function testDepositCannotBePaidForForeignOrMissingBooking(): void
+    {
+        $id = $this->confirmedBookingWithDeposit();
+
+        $this->assertThrows(ForbiddenException::class, function () use ($id): void {
+            $this->service->payDeposit($this->client, $id, '127.0.0.1', $this->now);
+        });
+
+        $this->assertThrows(NotFoundException::class, function (): void {
+            $this->service->payDeposit($this->bookingOwnerUser(), 999999, '127.0.0.1', $this->now);
+        });
+
+        $this->assertSame(0, $this->paidDepositCount($id));
     }
 }

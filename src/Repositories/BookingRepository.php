@@ -156,6 +156,65 @@ final class BookingRepository
         ]);
         return $stmt->rowCount() > 0;
     }
+        public function findBookingForPayment(int $bookingId): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT b.id, b.user_id, b.venue_id, b.status, b.deposit_amount, b.total_price, b.event_date,
+                    COALESCE(b.venue_name_ru, v.name_ru) AS venue_name_ru,
+                    COALESCE(b.venue_name_kg, v.name_kg) AS venue_name_kg,
+                    v.owner_id
+             FROM bookings b
+             LEFT JOIN venues v ON v.id = b.venue_id
+             WHERE b.id = :id
+             LIMIT 1'
+        );
+        $stmt->execute([':id' => $bookingId]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    public function findPaidDeposit(int $bookingId): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT id, amount, currency, transaction_ref, paid_at
+             FROM payments
+             WHERE booking_id = :booking_id AND payment_type = 'deposit' AND status = 'paid'
+             ORDER BY id DESC
+             LIMIT 1"
+        );
+        $stmt->execute([':booking_id' => $bookingId]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    public function hasPaidDeposit(int $bookingId): bool
+    {
+        return $this->findPaidDeposit($bookingId) !== null;
+    }
+
+    public function insertPayment(array $data): int
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO payments
+                (booking_id, user_id, amount, currency, payment_type, payment_method, status, transaction_ref, paid_at, created_at, updated_at)
+             VALUES
+                (:booking_id, :user_id, :amount, :currency, :payment_type, :payment_method, :status, :transaction_ref, :paid_at, :created_at, :updated_at)'
+        );
+        $stmt->execute([
+            ':booking_id' => $data['booking_id'],
+            ':user_id' => $data['user_id'],
+            ':amount' => $data['amount'],
+            ':currency' => $data['currency'],
+            ':payment_type' => $data['payment_type'],
+            ':payment_method' => $data['payment_method'],
+            ':status' => $data['status'],
+            ':transaction_ref' => $data['transaction_ref'],
+            ':paid_at' => $data['paid_at'],
+            ':created_at' => $data['created_at'],
+            ':updated_at' => $data['updated_at'],
+        ]);
+        return (int) $this->pdo->lastInsertId();
+    }
 
     public function begin(): void
     {

@@ -10,6 +10,8 @@ use App\Security\RateLimiter;
 use App\Security\Sanitizer;
 use DateTimeImmutable;
 use PDOException;
+use App\Core\Exceptions\ForbiddenException;
+use App\Core\Exceptions\NotFoundException;
 
 final class BookingService
 {
@@ -170,6 +172,104 @@ final class BookingService
             'ok' => true,
             'booking_id' => $bookingId,
             'message' => $this->t('booking.created', ['id' => $bookingId]),
+        ];
+    }
+     public function payDeposit(array $user, int $bookingId, string $ip, ?DateTimeImmutable $now = null): array
+    {
+        $now ??= new DateTimeImmutable('now');
+        $userId = (int) ($user['id'] ?? 0);
+
+        $booking = $this->repository->findBookingForPayment($bookingId);
+        if ($booking === null) {
+            throw new NotFoundException($this->t('booking.dep_err_missing'));
+        }
+        if ((int) $booking['user_id'] !== $userId) {
+            throw new ForbiddenException($this->t('booking.dep_err_forbidden'));
+        }
+
+        $rateKey = 'deposit:' . $userId . ':' . $ip;
+        if ($this->rateLimiter->tooManyAttempts($rateKey, 10, 600)) {
+            return $this->fail('deposit', 'booking.err_rate');
+        }
+
+        if (($booking['status'] ?? '') !== 'confirmed') {
+            return $this->fail('deposit', 'booking.dep_err_status');
+        }
+
+        $amount = (float) $booking['deposit_amount'];
+        if ($amount <= 0) {
+            return $this->fail('deposit', 'booking.dep_err_none');
+        }
+
+        $this->rateLimiter->hit($rateKey, 600);
+
+        $stamp = $now->format('Y-m-d H:i:s');
+        $reference = 'DEMO-' . strtoupper(bin2hex(random_bytes(6)));
+
+        $this->repository->begin();
+        try {
+            if ($this->repository->hasPaidDeposit($bookingId)) {
+                $this->repository->rollBack();
+                return $this->fail('deposit', 'booking.dep_err_paid');
+            }
+
+            $this->repository->insertPayment([
+                'booking_id' => $bookingId,
+                'user_id' => $userId,
+                'amount' => $amount,
+                'currency' => 'KGS',
+                'payment_type' => 'deposit',
+                'payment_method' => 'demo',
+                'status' => 'paid',
+                'transaction_ref' => $reference,
+                'paid_at' => $stamp,
+                'created_at' => $stamp,
+                'updated_at' => $stamp,
+            ]);
+
+            $this->repository->commit();
+        } catch (PDOException $e) {
+            $this->repository->rollBack();
+            if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
+                return $this->fail('deposit', 'booking.dep_err_paid');
+            }
+            throw $e;
+        }
+
+        $params = [
+            'id' => $bookingId,
+            'venue' => $this->translator->localized($booking, 'venue_name'),
+            'amount' => number_format($amount, 0, '.', ' '),
+            'ref' => $reference,
+        ];
+
+        $this->notifications->notify(
+            $userId,
+            'deposit_paid',
+            $this->t('booking.dep_notify_client_title', $params),
+            $this->t('booking.dep_notify_client_msg', $params),
+            'booking',
+            $bookingId,
+            '/booking/deposit.php?id=' . $bookingId
+        );
+
+        $ownerId = (int) ($booking['owner_id'] ?? 0);
+        if ($ownerId > 0 && $ownerId !== $userId) {
+            $this->notifications->notify(
+                $ownerId,
+                'deposit_paid_owner',
+                $this->t('booking.dep_notify_owner_title', $params),
+                $this->t('booking.dep_notify_owner_msg', $params),
+                'booking',
+                $bookingId,
+                '/client/notifications.php'
+            );
+        }
+
+        return [
+            'ok' => true,
+            'reference' => $reference,
+            'message' => $this->t('booking.dep_paid_ok', $params),
         ];
     }
 
