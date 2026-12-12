@@ -13,6 +13,7 @@ use App\Core\View;
 use App\Repositories\BookingRepository;
 use App\Services\AuthService;
 use App\Services\BookingService;
+use App\Core\Exceptions\ForbiddenException;
 
 final class BookingController
 {
@@ -89,7 +90,7 @@ final class BookingController
         $post = $request->allPost();
         $venueId = (int) ($post['venue_id'] ?? 0);
         $this->service->expireStale();
-        
+
         $result = $this->service->createBooking($user ?? [], $venueId, $post, $request->ip());
 
         if (!$result['ok']) {
@@ -101,6 +102,42 @@ final class BookingController
 
         $this->flash->success((string) $result['message']);
         return Response::redirect($this->url('/booking/my_bookings.php?id=' . (int) $result['booking_id']));
+    }
+    
+    public function deposit(Request $request): Response
+    {
+        $user = $this->authService->currentUser();
+        $bookingId = (int) $request->query('id', 0);
+
+        $booking = $this->repository->findBookingForPayment($bookingId);
+        if ($booking === null) {
+            throw new NotFoundException($this->translator->t('booking.dep_err_missing'));
+        }
+        if ((int) $booking['user_id'] !== (int) ($user['id'] ?? 0)) {
+            throw new ForbiddenException($this->translator->t('booking.dep_err_forbidden'));
+        }
+
+        return Response::html($this->view->render('booking/deposit', [
+            'pageTitle' => $this->translator->t('booking.dep_title') . ' — ' . $this->translator->t('brand.name'),
+            'booking' => $booking,
+            'payment' => $this->repository->findPaidDeposit($bookingId),
+        ]));
+    }
+
+    public function payDeposit(Request $request): Response
+    {
+        $user = $this->authService->currentUser();
+        $bookingId = (int) $request->post('booking_id', 0);
+
+        $result = $this->service->payDeposit($user ?? [], $bookingId, $request->ip());
+
+        if (!$result['ok']) {
+            $this->flash->error((string) ($result['message'] ?? ''));
+        } else {
+            $this->flash->success((string) $result['message']);
+        }
+
+        return Response::redirect($this->url('/booking/deposit.php?id=' . $bookingId));
     }
 
     private function url(string $path): string
