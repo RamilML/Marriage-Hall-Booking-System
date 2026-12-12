@@ -9,6 +9,7 @@ use Tests\TestRunner;
 use Tests\Unit\AdminServiceTest;
 use Tests\Unit\AuthServiceTest;
 use Tests\Unit\BookingCancellationTest;
+use Tests\Unit\BookingServiceTest;
 use Tests\Unit\NotificationServiceTest;
 use Tests\Unit\ReviewServiceTest;
 use Tests\Unit\SchemaMigrationTest;
@@ -24,6 +25,7 @@ require_once __DIR__ . '/Unit/SchemaMigrationTest.php';
 require_once __DIR__ . '/Unit/TranslatorTest.php';
 require_once __DIR__ . '/Unit/AuthServiceTest.php';
 require_once __DIR__ . '/Unit/BookingCancellationTest.php';
+require_once __DIR__ . '/Unit/BookingServiceTest.php';
 require_once __DIR__ . '/Unit/ReviewServiceTest.php';
 require_once __DIR__ . '/Unit/NotificationServiceTest.php';
 require_once __DIR__ . '/Unit/AdminServiceTest.php';
@@ -36,6 +38,7 @@ $exitCode = $runner->run([
     TranslatorTest::class,
     AuthServiceTest::class,
     BookingCancellationTest::class,
+    BookingServiceTest::class,
     ReviewServiceTest::class,
     NotificationServiceTest::class,
     AdminServiceTest::class,
