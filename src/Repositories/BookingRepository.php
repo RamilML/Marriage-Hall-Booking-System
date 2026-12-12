@@ -123,6 +123,40 @@ final class BookingRepository
         return (int) $this->pdo->lastInsertId();
     }
 
+    public function findStalePending(string $createdBefore, string $now): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT b.id, b.user_id, b.venue_id, b.event_date,
+                    COALESCE(b.venue_name_ru, v.name_ru) AS venue_name_ru,
+                    COALESCE(b.venue_name_kg, v.name_kg) AS venue_name_kg
+             FROM bookings b
+             LEFT JOIN venues v ON v.id = b.venue_id
+             WHERE b.status = 'pending'
+               AND (b.created_at < :created_before OR b.event_date < :now)"
+        );
+        $stmt->execute([':created_before' => $createdBefore, ':now' => $now]);
+        return $stmt->fetchAll();
+    }
+
+        public function markExpired(int $bookingId, string $reason, string $at): bool
+    {
+        $stmt = $this->pdo->prepare(
+            "UPDATE bookings
+             SET status = 'cancelled',
+                 cancellation_reason = :reason,
+                 cancelled_at = :cancelled_at,
+                 updated_at = :updated_at
+             WHERE id = :id AND status = 'pending'"
+        );
+        $stmt->execute([
+            ':reason' => $reason,
+            ':cancelled_at' => $at,
+            ':updated_at' => $at,
+            ':id' => $bookingId,
+        ]);
+        return $stmt->rowCount() > 0;
+    }
+
     public function begin(): void
     {
         $this->pdo->beginTransaction();
