@@ -36,7 +36,7 @@ final class BookingServiceTest extends TestCase
             $translator
         );
     }
-    
+
     public function tearDown(): void
     {
         unset($this->service, $this->repository);
@@ -206,5 +206,55 @@ final class BookingServiceTest extends TestCase
             }
         }
         $this->assertTrue($blocked, 'Rate limiter should stop more than 10 requests in 10 minutes');
+    }
+        private function insertBookingWithDates(int $venueId, string $eventDate, string $status, string $createdAt): int
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO bookings (user_id, venue_id, event_date, guests_count, total_price, status, created_at)
+             VALUES (:u, :v, :d, 100, 100000, :s, :c)'
+        );
+        $stmt->execute([
+            ':u' => $this->ids['client2'],
+            ':v' => $venueId,
+            ':d' => $eventDate,
+            ':s' => $status,
+            ':c' => $createdAt,
+        ]);
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    public function testStalePendingBookingsAreReleasedAndClientIsNotified(): void
+    {
+        $this->pdo->exec('DELETE FROM bookings');
+        $before = $this->notifications->countUnread($this->ids['client2']);
+
+        $stale = $this->insertBookingWithDates(1, '2030-07-10 18:00:00', 'pending', '2030-05-28 10:00:00');
+        $fresh = $this->insertBookingWithDates(1, '2030-07-11 18:00:00', 'pending', '2030-05-31 12:00:00');
+        $confirmed = $this->insertBookingWithDates(1, '2030-07-12 18:00:00', 'confirmed', '2030-05-01 10:00:00');
+        $pastEvent = $this->insertBookingWithDates(2, '2030-05-30 18:00:00', 'pending', '2030-05-31 09:00:00');
+
+        $this->assertSame(2, $this->service->expireStale($this->now));
+
+        $this->assertSame('cancelled', $this->bookingGateway->findById($stale)['status']);
+        $this->assertSame('pending', $this->bookingGateway->findById($fresh)['status']);
+        $this->assertSame('confirmed', $this->bookingGateway->findById($confirmed)['status']);
+        $this->assertSame('cancelled', $this->bookingGateway->findById($pastEvent)['status']);
+        $this->assertTrue(trim((string) $this->bookingGateway->findById($stale)['cancellation_reason']) !== '');
+
+        $this->assertEquals($before + 2, $this->notifications->countUnread($this->ids['client2']));
+        $this->assertSame(0, $this->service->expireStale($this->now));
+
+        $retry = $this->service->createBooking($this->client, 1, $this->input('2030-07-10'), '127.0.0.1', $this->now);
+        $this->assertTrue($retry['ok'], 'Released date must be bookable again');
+    }
+
+    public function testExpiredReasonAndMessagesExistInBothLanguages(): void
+    {
+        foreach (['ru', 'kg'] as $lang) {
+            $translator = new Translator($this->basePath . '/lang', $lang);
+            foreach (['booking.expired_reason', 'booking.expired_title', 'booking.expired_msg'] as $key) {
+                $this->assertTrue($translator->t($key) !== $key, "{$key} missing in {$lang}");
+            }
+        }
     }
 }

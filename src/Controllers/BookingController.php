@@ -42,6 +42,8 @@ final class BookingController
             return Response::json(['ok' => false, 'error' => $this->translator->t('booking.err_venue')], 404);
         }
 
+        $this->service->expireStale();
+
         $days = $this->service->monthAvailability($venueId, $year, $month);
         if ($days === []) {
             return Response::json(['ok' => false, 'error' => 'Invalid year or month.'], 400);
@@ -86,7 +88,8 @@ final class BookingController
         $user = $this->authService->currentUser();
         $post = $request->allPost();
         $venueId = (int) ($post['venue_id'] ?? 0);
-
+        $this->service->expireStale();
+        
         $result = $this->service->createBooking($user ?? [], $venueId, $post, $request->ip());
 
         if (!$result['ok']) {

@@ -15,6 +15,7 @@ final class BookingService
 {
     private const TIME_PATTERN = '/^([01]\d|2[0-3]):[0-5]\d$/';
     private const MAX_DAYS_AHEAD = 730;
+    private const PENDING_HOURS = 48;
 
     public function __construct(
         private readonly BookingRepository $repository,
@@ -170,6 +171,39 @@ final class BookingService
             'booking_id' => $bookingId,
             'message' => $this->t('booking.created', ['id' => $bookingId]),
         ];
+    }
+
+    public function expireStale(?DateTimeImmutable $now = null): int
+    {
+        $now ??= new DateTimeImmutable('now');
+        $before = $now->modify('-' . self::PENDING_HOURS . ' hours')->format('Y-m-d H:i:s');
+        $stamp = $now->format('Y-m-d H:i:s');
+        $released = 0;
+
+        foreach ($this->repository->findStalePending($before, $stamp) as $row) {
+            $id = (int) $row['id'];
+            if (!$this->repository->markExpired($id, $this->t('booking.expired_reason'), $stamp)) {
+                continue;
+            }
+            $released++;
+
+            $params = [
+                'id' => $id,
+                'venue' => $this->translator->localized($row, 'venue_name'),
+                'date' => (string) $row['event_date'],
+            ];
+            $this->notifications->notify(
+                (int) $row['user_id'],
+                'booking_expired',
+                $this->t('booking.expired_title', $params),
+                $this->t('booking.expired_msg', $params),
+                'booking',
+                $id,
+                '/booking/my_bookings.php?id=' . $id
+            );
+        }
+
+        return $released;
     }
 
     private function notifyParties(array $user, array $venue, int $bookingId, string $when, int $guests): void
