@@ -41,8 +41,7 @@ final class AuthController
         $result = $this->authService->login(
             (string) ($post['email'] ?? ''),
             (string) ($post['password'] ?? ''),
-            $request->ip(),
-            (string) ($post['website'] ?? '')
+            $request->ip()
         );
 
         if (!$result['ok']) {
