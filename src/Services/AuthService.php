@@ -50,19 +50,19 @@ final class AuthService
             'phone' => Sanitizer::normalizePhone($input['phone'] ?? ''),
             'password' => (string) ($input['password'] ?? ''),
             'password_confirmation' => (string) ($input['password_confirmation'] ?? ''),
-            'website' => (string) ($input['website'] ?? ''),
+            'hp_extra' => (string) ($input['hp_extra'] ?? ''),
         ];
 
         $validator = new Validator($this->translator);
         $valid = $validator->validate($clean, [
-            'website' => ['honeypot'],
+            'hp_extra' => ['honeypot'],
             'full_name' => ['required', 'min:2', 'max:120'],
             'email' => ['required', 'email', 'max:190'],
             'phone' => ['nullable', 'phone'],
             'password' => ['required', 'strong_password', 'max:128'],
             'password_confirmation' => ['required', 'same:password'],
         ], [
-            'website' => 'Honeypot',
+            'hp_extra' => 'Honeypot',
             'full_name' => $this->tr('auth.full_name', 'ФИО'),
             'email' => $this->tr('auth.email', 'Email'),
             'phone' => $this->tr('auth.phone', 'Телефон'),
@@ -121,21 +121,18 @@ final class AuthService
     /**
      * @return array{ok: bool, user?: array<string, mixed>, errors?: array<string, string>, message?: string}
      */
-    public function login(string $email, string $password, string $ip, string $honeypot = ''): array
+    public function login(string $email, string $password, string $ip): array
     {
         $cleanEmail = mb_strtolower(Sanitizer::cleanString($email), 'UTF-8');
 
         $validator = new Validator($this->translator);
         $valid = $validator->validate([
-            'website' => $honeypot,
             'email' => $cleanEmail,
             'password' => $password,
         ], [
-            'website' => ['honeypot'],
             'email' => ['required', 'email'],
             'password' => ['required'],
         ], [
-            'website' => 'Honeypot',
             'email' => $this->tr('auth.email', 'Email'),
             'password' => $this->tr('auth.password', 'Пароль'),
         ]);

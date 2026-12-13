@@ -6,11 +6,6 @@
         <?= $csrfField ?>
         <input type="hidden" name="redirect" value="<?= $e($redirect ?? '/client/profile.php') ?>">
 
-        <div class="hp-field" aria-hidden="true">
-            <label for="login_website">Website</label>
-            <input type="text" id="login_website" name="website" tabindex="-1" autocomplete="off">
-        </div>
-
         <div class="form-group">
             <label class="form-label" for="login_email"><?= $e($t('auth.email')) ?></label>
             <input class="form-control" type="email" id="login_email" name="email" value="<?= $e($oldVal('email')) ?>" required autocomplete="email">

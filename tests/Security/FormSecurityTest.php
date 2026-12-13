@@ -83,7 +83,7 @@ final class FormSecurityTest extends TestCase
         $this->assertSame('/booking/my_bookings.php', Sanitizer::safeRedirect('/booking/my_bookings.php'));
 
         $botReg = $this->httpPost($app, '/auth/register.php', [
-            'website' => 'https://spam.example',
+            'hp_extra' => 'https://spam.example',
             'full_name' => 'Bot User',
             'email' => 'bot@toizal.kg',
             'password' => 'Secret123!',

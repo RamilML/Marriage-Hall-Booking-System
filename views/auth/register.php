@@ -6,8 +6,7 @@
         <?= $csrfField ?>
 
         <div class="hp-field" aria-hidden="true">
-            <label for="reg_website">Website</label>
-            <input type="text" id="reg_website" name="website" tabindex="-1" autocomplete="off">
+            <input type="text" id="reg_hp_extra" name="hp_extra" value="" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other">
         </div>
 
         <div class="form-group">

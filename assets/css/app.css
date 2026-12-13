@@ -471,12 +471,9 @@ a:hover {
     margin-top: 4px;
 }
 
+/* Honeypot: display:none so browser autofill (Chrome) never fills it */
 .hp-field {
-    position: absolute;
-    left: -9999px;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
+    display: none !important;
 }
 
 .filter-bar {
