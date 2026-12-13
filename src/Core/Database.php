@@ -20,7 +20,7 @@ final class Database
 
         if ($driver === 'sqlite') {
             $rawPath = (string) ($dbConfig['sqlite_path'] ?? 'storage/database.sqlite');
-            $path = $rawPath === ':memory:' || str_starts_with($rawPath, '/')
+            $path = $rawPath === ':memory:' || str_starts_with($rawPath, '/') || preg_match('~^[A-Za-z]:[\\\\/]~', $rawPath) === 1
                 ? $rawPath
                 : rtrim($basePath, '/\\') . DIRECTORY_SEPARATOR . ltrim($rawPath, '/\\');
 

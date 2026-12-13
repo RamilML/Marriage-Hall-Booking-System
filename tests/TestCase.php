@@ -58,15 +58,31 @@ abstract class TestCase
         $this->bookingGateway = new PdoBookingGateway($this->pdo);
     }
 
-    public function tearDown(): void
+        public function tearDown(): void
     {
-        unset($this->pdo);
+        unset(
+            $this->users,
+            $this->reviews,
+            $this->notifications,
+            $this->logs,
+            $this->venueGateway,
+            $this->bookingGateway,
+            $this->pdo
+        );
+        gc_collect_cycles();
+
         if (is_dir($this->tempDir)) {
             $files = glob($this->tempDir . '/*') ?: [];
             foreach ($files as $file) {
-                @unlink($file);
+                try {
+                    unlink($file);
+                } catch (\Throwable) {
+                }
             }
-            @rmdir($this->tempDir);
+            try {
+                rmdir($this->tempDir);
+            } catch (\Throwable) {
+            }
         }
     }
 
