@@ -86,6 +86,9 @@ final class CabinetController
             $this->flash->error($result['message'] ?? 'Не удалось обновить профиль.');
         } else {
             $this->flash->success($this->translator->t('cabinet.profile_updated'));
+            if (!empty($result['email_changed'])) {
+                $this->flash->info($this->translator->t('verify.email_changed'));
+            }
         }
 
         return Response::redirect($this->url('/client/settings.php'));

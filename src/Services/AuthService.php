@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Translator;
+use App\Mail\MailerInterface;
 use App\Repositories\UserRepository;
 use App\Security\RateLimiter;
 use App\Security\Sanitizer;
 use App\Security\SessionInterface;
+use App\Security\SignedToken;
 use App\Security\Validator;
 
 final class AuthService
@@ -18,6 +20,13 @@ final class AuthService
     private const LOGIN_WINDOW_SEC = 900;
     private const REGISTER_MAX_ATTEMPTS = 10;
     private const REGISTER_WINDOW_SEC = 3600;
+    private const RESET_TTL_SEC = 3600;          // ссылка сброса пароля живёт 1 час
+    private const VERIFY_TTL_SEC = 172800;       // ссылка подтверждения email живёт 48 часов
+    private const FORGOT_IP_MAX = 5;
+    private const FORGOT_EMAIL_MAX = 3;
+    private const FORGOT_WINDOW_SEC = 900;
+    private const VERIFY_RESEND_MAX = 3;
+    private const VERIFY_RESEND_WINDOW_SEC = 900;
 
     public function __construct(
         private readonly UserRepository $users,
@@ -25,6 +34,9 @@ final class AuthService
         private readonly RateLimiter $rateLimiter,
         private readonly NotificationService $notifications,
         private readonly ?Translator $translator = null,
+        private readonly ?MailerInterface $mailer = null,
+        private readonly ?SignedToken $tokens = null,
+        private readonly string $appUrl = '',
     ) {
     }
 
@@ -110,6 +122,8 @@ final class AuthService
             $userId,
             $role === 'restaurant_owner' ? '/owner/dashboard.php' : '/client/profile.php'
         );
+
+        $this->sendVerificationEmail($userId);
 
         $this->session->regenerate();
         $this->session->set(self::SESSION_USER_ID, $userId);
@@ -259,10 +273,19 @@ final class AuthService
             ];
         }
 
+        $before = $this->users->findById($userId);
         $this->users->updateProfile($userId, $clean['full_name'], $clean['email'], $clean['phone']);
+
+        $emailChanged = $before !== null && (string) $before['email'] !== $clean['email'];
+        if ($emailChanged) {
+            // Новый адрес нужно подтвердить заново
+            $this->users->clearEmailVerification($userId);
+            $this->sendVerificationEmail($userId);
+        }
 
         return [
             'ok' => true,
+            'email_changed' => $emailChanged,
             'user' => $this->users->findById($userId) ?? [],
         ];
     }
@@ -318,6 +341,239 @@ final class AuthService
         );
 
         return ['ok' => true];
+    }
+
+    // ---------------------------------------------------------------------
+    // Подтверждение email
+    // ---------------------------------------------------------------------
+
+    /**
+     * Отправляет письмо со ссылкой подтверждения. Возвращает false, если почта уже подтверждена
+     * или отправка невозможна.
+     */
+    public function sendVerificationEmail(int $userId): bool
+    {
+        if ($this->mailer === null || $this->tokens === null) {
+            return false;
+        }
+
+        $user = $this->users->findById($userId);
+        if ($user === null || !empty($user['email_verified_at'])) {
+            return false;
+        }
+
+        $email = (string) $user['email'];
+        $token = $this->tokens->issue(SignedToken::PURPOSE_EMAIL_VERIFY, $userId, $email, self::VERIFY_TTL_SEC);
+        $link = $this->absoluteUrl('/auth/verify.php?token=' . rawurlencode($token));
+
+        $subject = $this->tr('mail.verify_subject', 'Подтвердите email на ТойЗал');
+        $body = $this->tr(
+            'mail.verify_body',
+            "Здравствуйте, {$user['full_name']}!\n\nЧтобы подтвердить адрес электронной почты, перейдите по ссылке:\n{$link}\n\nСсылка действует 48 часов. Если вы не регистрировались на ТойЗал, просто проигнорируйте это письмо.",
+            ['name' => (string) $user['full_name'], 'link' => $link, 'hours' => 48]
+        );
+
+        return $this->safeSend($email, $subject, $body);
+    }
+
+    /**
+     * @return array{ok: bool, message: string}
+     */
+    public function resendVerification(int $userId, string $ip): array
+    {
+        $user = $this->users->findById($userId);
+        if ($user === null) {
+            return ['ok' => false, 'message' => $this->tr('verify.invalid', 'Ссылка подтверждения недействительна или устарела.')];
+        }
+
+        if (!empty($user['email_verified_at'])) {
+            return ['ok' => true, 'message' => $this->tr('verify.already', 'Ваш email уже подтверждён.')];
+        }
+
+        $rateKey = 'verify-resend:' . $userId . ':' . $ip;
+        if ($this->rateLimiter->tooManyAttempts($rateKey, self::VERIFY_RESEND_MAX, self::VERIFY_RESEND_WINDOW_SEC)) {
+            $wait = $this->rateLimiter->availableIn($rateKey, self::VERIFY_RESEND_WINDOW_SEC);
+            return ['ok' => false, 'message' => $this->tr('verify.rate_limit', "Письмо уже отправлено. Повторить можно через {$wait} сек.", ['sec' => $wait])];
+        }
+        $this->rateLimiter->hit($rateKey, self::VERIFY_RESEND_WINDOW_SEC);
+
+        if (!$this->sendVerificationEmail($userId)) {
+            return ['ok' => false, 'message' => $this->tr('mail.send_failed', 'Не удалось отправить письмо. Попробуйте позже.')];
+        }
+
+        return ['ok' => true, 'message' => $this->tr('verify.sent', 'Письмо со ссылкой подтверждения отправлено на :email.', ['email' => (string) $user['email']])];
+    }
+
+    /**
+     * @return array{ok: bool, message: string}
+     */
+    public function verifyEmail(string $token): array
+    {
+        $invalid = $this->tr('verify.invalid', 'Ссылка подтверждения недействительна или устарела.');
+        if ($this->tokens === null) {
+            return ['ok' => false, 'message' => $invalid];
+        }
+
+        $userId = $this->tokens->peekUserId($token);
+        $user = $userId !== null ? $this->users->findById($userId) : null;
+        if ($user === null) {
+            return ['ok' => false, 'message' => $invalid];
+        }
+
+        if ($this->tokens->verify($token, SignedToken::PURPOSE_EMAIL_VERIFY, (string) $user['email']) === null) {
+            return ['ok' => false, 'message' => $invalid];
+        }
+
+        if (empty($user['email_verified_at'])) {
+            $this->users->markEmailVerified((int) $user['id']);
+        }
+
+        return ['ok' => true, 'message' => $this->tr('verify.success', 'Email успешно подтверждён. Теперь уведомления будут приходить и на почту.')];
+    }
+
+    // ---------------------------------------------------------------------
+    // Восстановление пароля
+    // ---------------------------------------------------------------------
+
+    /**
+     * Отправляет ссылку для сброса пароля. Ответ всегда одинаковый, чтобы по нему нельзя было
+     * узнать, зарегистрирован ли email (защита от перебора адресов).
+     *
+     * @return array{ok: bool, message: string, errors?: array<string, string>}
+     */
+    public function requestPasswordReset(string $email, string $ip): array
+    {
+        $cleanEmail = mb_strtolower(Sanitizer::cleanString($email), 'UTF-8');
+
+        $validator = new Validator($this->translator);
+        if (!$validator->validate(['email' => $cleanEmail], ['email' => ['required', 'email', 'max:190']], [
+            'email' => $this->tr('auth.email', 'Email'),
+        ])) {
+            return [
+                'ok' => false,
+                'errors' => $validator->errors(),
+                'message' => $validator->firstError() ?? 'Укажите корректный email.',
+            ];
+        }
+
+        $ipKey = 'forgot-ip:' . $ip;
+        $emailKey = 'forgot-email:' . $cleanEmail;
+        if (
+            $this->rateLimiter->tooManyAttempts($ipKey, self::FORGOT_IP_MAX, self::FORGOT_WINDOW_SEC)
+            || $this->rateLimiter->tooManyAttempts($emailKey, self::FORGOT_EMAIL_MAX, self::FORGOT_WINDOW_SEC)
+        ) {
+            $wait = max(
+                $this->rateLimiter->availableIn($ipKey, self::FORGOT_WINDOW_SEC),
+                $this->rateLimiter->availableIn($emailKey, self::FORGOT_WINDOW_SEC)
+            );
+            $msg = $this->tr('forgot.rate_limit', "Слишком много запросов на сброс пароля. Повторите через {$wait} сек.", ['sec' => $wait]);
+            return ['ok' => false, 'errors' => ['email' => $msg], 'message' => $msg];
+        }
+        $this->rateLimiter->hit($ipKey, self::FORGOT_WINDOW_SEC);
+        $this->rateLimiter->hit($emailKey, self::FORGOT_WINDOW_SEC);
+
+        $user = $this->users->findByEmail($cleanEmail);
+        if ($user !== null && ($user['status'] ?? 'active') === 'active' && $this->tokens !== null && $this->mailer !== null) {
+            $userId = (int) $user['id'];
+            $token = $this->tokens->issue(SignedToken::PURPOSE_PASSWORD_RESET, $userId, (string) $user['password_hash'], self::RESET_TTL_SEC);
+            $link = $this->absoluteUrl('/auth/reset.php?token=' . rawurlencode($token));
+
+            $subject = $this->tr('mail.reset_subject', 'Восстановление пароля на ТойЗал');
+            $body = $this->tr(
+                'mail.reset_body',
+                "Здравствуйте, {$user['full_name']}!\n\nМы получили запрос на смену пароля. Чтобы задать новый пароль, перейдите по ссылке:\n{$link}\n\nСсылка действует 60 минут и может быть использована один раз. Если вы не запрашивали сброс, просто проигнорируйте письмо — пароль останется прежним.",
+                ['name' => (string) $user['full_name'], 'link' => $link, 'minutes' => 60]
+            );
+            $this->safeSend((string) $user['email'], $subject, $body);
+        }
+
+        return [
+            'ok' => true,
+            'message' => $this->tr('forgot.sent', 'Если такой email зарегистрирован, мы отправили на него ссылку для сброса пароля.'),
+        ];
+    }
+
+    /**
+     * Возвращает пользователя, если ссылка сброса действительна; иначе null.
+     */
+    public function findUserByResetToken(string $token): ?array
+    {
+        if ($this->tokens === null) {
+            return null;
+        }
+
+        $userId = $this->tokens->peekUserId($token);
+        $user = $userId !== null ? $this->users->findById($userId) : null;
+        if ($user === null || ($user['status'] ?? 'active') !== 'active') {
+            return null;
+        }
+
+        $valid = $this->tokens->verify($token, SignedToken::PURPOSE_PASSWORD_RESET, (string) $user['password_hash']);
+        return $valid === null ? null : $user;
+    }
+
+    /**
+     * @return array{ok: bool, message: string, errors?: array<string, string>}
+     */
+    public function resetPassword(string $token, string $newPassword, string $confirmPassword): array
+    {
+        $user = $this->findUserByResetToken($token);
+        if ($user === null) {
+            return ['ok' => false, 'message' => $this->tr('reset.invalid', 'Ссылка для сброса пароля недействительна или устарела. Запросите новую.')];
+        }
+
+        $validator = new Validator($this->translator);
+        if (!$validator->validate([
+            'password' => $newPassword,
+            'password_confirmation' => $confirmPassword,
+        ], [
+            'password' => ['required', 'strong_password', 'max:128'],
+            'password_confirmation' => ['required', 'same:password'],
+        ], [
+            'password' => $this->tr('cabinet.new_password', 'Новый пароль'),
+            'password_confirmation' => $this->tr('cabinet.confirm_new_password', 'Подтверждение нового пароля'),
+        ])) {
+            return [
+                'ok' => false,
+                'errors' => $validator->errors(),
+                'message' => $validator->firstError() ?? 'Проверьте новый пароль.',
+            ];
+        }
+
+        $userId = (int) $user['id'];
+        // Новый хэш меняет «отпечаток» токена — ссылка становится одноразовой
+        $this->users->updatePassword($userId, password_hash($newPassword, PASSWORD_DEFAULT));
+
+        // Переход по ссылке из письма доказывает владение почтой
+        if (empty($user['email_verified_at'])) {
+            $this->users->markEmailVerified($userId);
+        }
+
+        $this->notifications->notifyAccountChange(
+            $userId,
+            $this->tr('reset.notify_title', 'Пароль восстановлен'),
+            $this->tr('reset.notify_msg', 'Пароль вашей учётной записи был сброшен по ссылке из письма. Если это были не вы, срочно свяжитесь со службой поддержки.')
+        );
+
+        return ['ok' => true, 'message' => $this->tr('reset.success', 'Пароль изменён. Войдите с новым паролем.')];
+    }
+
+    private function absoluteUrl(string $path): string
+    {
+        return rtrim($this->appUrl, '/') . '/' . ltrim($path, '/');
+    }
+
+    private function safeSend(string $to, string $subject, string $body): bool
+    {
+        if ($this->mailer === null) {
+            return false;
+        }
+
+        try {
+            return $this->mailer->send($to, $subject, $body);
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     /**
