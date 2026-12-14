@@ -28,7 +28,7 @@ $isAdmin = !empty($currentUser) && ($currentUser['role'] ?? '') === 'admin';
 ?>
 <header class="site-header">
     <div class="container header-inner">
-        <a class="brand" href="<?= $e($url($isAdmin ? '/admin/dashboard.php' : '/client/reviews.php')) ?>">
+        <a class="brand" href="<?= $e($url($isAdmin ? '/admin/dashboard.php' : '/')) ?>">
             <span class="brand-mark">ТЗ</span>
             <span><?= $e($t('brand.name')) ?></span>
         </a>
@@ -42,6 +42,8 @@ $isAdmin = !empty($currentUser) && ($currentUser['role'] ?? '') === 'admin';
                     <button type="submit" class="btn btn-secondary btn-sm"><?= $e($t('nav.logout')) ?> (<?= $e($currentUser['full_name'] ?? '') ?>)</button>
                 </form>
             <?php elseif (!empty($currentUser)): ?>
+                <a class="nav-link<?= ($path === '/' || $path === '/index.php') ? ' active' : '' ?>" href="<?= $e($url('/')) ?>"><?= $e($t('nav.home')) ?></a>
+                <a class="nav-link<?= str_starts_with($path, '/client/venue') ? ' active' : '' ?>" href="<?= $e($url('/client/venues.php')) ?>"><?= $e($t('nav.catalog')) ?></a>
                 <a class="nav-link<?= $path === '/client/reviews.php' ? ' active' : '' ?>" href="<?= $e($url('/client/reviews.php')) ?>"><?= $e($t('nav.reviews')) ?></a>
                 <a class="nav-link<?= ($path === '/client/profile.php' || $path === '/client/settings.php') ? ' active' : '' ?>" href="<?= $e($url('/client/profile.php')) ?>"><?= $e($t('nav.cabinet')) ?></a>
                 <a class="nav-link<?= $path === '/booking/my_bookings.php' ? ' active' : '' ?>" href="<?= $e($url('/booking/my_bookings.php')) ?>"><?= $e($t('nav.bookings')) ?></a>
@@ -54,6 +56,8 @@ $isAdmin = !empty($currentUser) && ($currentUser['role'] ?? '') === 'admin';
                     <button type="submit" class="btn btn-secondary btn-sm"><?= $e($t('nav.logout')) ?> (<?= $e($currentUser['full_name'] ?? '') ?>)</button>
                 </form>
             <?php else: ?>
+                <a class="nav-link<?= ($path === '/' || $path === '/index.php') ? ' active' : '' ?>" href="<?= $e($url('/')) ?>"><?= $e($t('nav.home')) ?></a>
+                <a class="nav-link<?= str_starts_with($path, '/client/venue') ? ' active' : '' ?>" href="<?= $e($url('/client/venues.php')) ?>"><?= $e($t('nav.catalog')) ?></a>
                 <a class="nav-link<?= $path === '/client/reviews.php' ? ' active' : '' ?>" href="<?= $e($url('/client/reviews.php')) ?>"><?= $e($t('nav.reviews')) ?></a>
                 <a class="nav-link<?= $path === '/auth/login.php' ? ' active' : '' ?>" href="<?= $e($url('/auth/login.php')) ?>"><?= $e($t('nav.login')) ?></a>
                 <a class="btn btn-primary btn-sm" href="<?= $e($url('/auth/register.php')) ?>"><?= $e($t('nav.register')) ?></a>
