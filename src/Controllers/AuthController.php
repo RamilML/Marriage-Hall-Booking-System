@@ -57,7 +57,9 @@ final class AuthController
         if (($user['role'] ?? '') === 'admin' && $redirect === '/client/profile.php') {
             return Response::redirect($this->url('/admin/dashboard.php'));
         }
-
+        if (($user['role'] ?? '') === 'restaurant_owner' && $redirect === '/client/profile.php') {
+            return Response::redirect($this->url('/owner/dashboard.php'));
+        }
         return Response::redirect($this->url($redirect));
     }
 
