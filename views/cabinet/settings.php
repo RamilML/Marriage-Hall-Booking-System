@@ -10,6 +10,8 @@
     <?php endif; ?>
 </div>
 
+<?php $verifyRedirect = '/client/settings.php'; require __DIR__ . '/_verify_banner.php'; ?>
+
 <div class="grid grid-2">
     <section class="card">
         <h2 class="card-title"><?= $e($t('cabinet.edit_profile')) ?></h2>
