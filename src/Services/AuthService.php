@@ -43,7 +43,7 @@ final class AuthService
     /**
      * @return array{ok: bool, user?: array<string, mixed>, errors?: array<string, string>, message?: string}
      */
-    public function registerClient(array $input, string $ip): array
+        public function registerClient(array $input, string $ip, string $role = 'client'): array
     {
         $rateKey = 'register:' . $ip;
         if ($this->rateLimiter->tooManyAttempts($rateKey, self::REGISTER_MAX_ATTEMPTS, self::REGISTER_WINDOW_SEC)) {
@@ -106,7 +106,8 @@ final class AuthService
             'email' => $clean['email'],
             'phone' => $clean['phone'] !== '' ? $clean['phone'] : null,
             'password_hash' => password_hash($clean['password'], PASSWORD_DEFAULT),
-            'role' => 'client', // Hardcoded: public registration always creates a client
+                        // Публичная регистрация создаёт только клиента или владельца заведения (admin — никогда).
+            'role' => $role === 'restaurant_owner' ? 'restaurant_owner' : 'client', // Hardcoded: public registration always creates a client
             'status' => 'active',
         ]);
 
@@ -114,10 +115,12 @@ final class AuthService
             $userId,
             'welcome',
             'Добро пожаловать в ТойЗал!',
-            'Ваш аккаунт клиента успешно создан. В личном кабинете вы можете отслеживать бронирования, управлять профилем и оставлять отзывы.',
+                        $role === 'restaurant_owner'
+                ? 'Ваш аккаунт владельца заведения создан. Добавьте зал в кабинете владельца — после проверки администратором он появится в каталоге.'
+                : 'Ваш аккаунт клиента успешно создан. В личном кабинете вы можете отслеживать бронирования, управлять профилем и оставлять отзывы.',
             'user',
             $userId,
-            '/client/profile.php'
+            $role === 'restaurant_owner' ? '/owner/dashboard.php' : '/client/profile.php'
         );
 
         $this->sendVerificationEmail($userId);

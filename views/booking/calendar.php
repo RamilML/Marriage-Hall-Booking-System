@@ -5,7 +5,7 @@ $maxGuests = (int) $venue['capacity_max'];
 $price = (float) $venue['price_per_person'];
 ?>
 <link rel="stylesheet" href="<?= $e($url('/assets/css/booking.css')) ?>">
-
+<div class="toi-booking">
 <div class="page-header">
     <div>
         <h1 class="page-title"><?= $e($localized($venue, 'name')) ?></h1>
@@ -100,5 +100,5 @@ $price = (float) $venue['price_per_person'];
         <?php endif; ?>
     </div>
 </div>
-
+</div>
 <script src="<?= $e($url('/assets/js/booking-calendar.js')) ?>" defer></script>
