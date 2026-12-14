@@ -94,6 +94,13 @@ abstract class TestCase
                 'integration' => [
                     'mode' => 'database',
                 ],
+                'app' => [
+                    'key' => 'test-secret-key-0123456789abcdef',
+                    'url' => 'http://toizal.test',
+                ],
+                'mail' => [
+                    'driver' => 'null',
+                ],
             ],
             $this->session,
             $this->pdo,
