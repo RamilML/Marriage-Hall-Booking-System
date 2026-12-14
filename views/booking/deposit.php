@@ -1,3 +1,5 @@
+<link rel="stylesheet" href="<?= $e($url('/assets/css/booking.css')) ?>">
+<div class="toi-booking">
 <?php
 $bid = (int) $booking['id'];
 $st = (string) $booking['status'];
@@ -57,4 +59,5 @@ $canPay = $payment === null && $st === 'confirmed' && $amount > 0;
         <div class="alert alert-warning"><?= $e($t('booking.dep_unpaid')) ?></div>
         <p class="text-muted"><?= $e($t('booking.dep_err_status')) ?></p>
     <?php endif; ?>
+</div>
 </div>
