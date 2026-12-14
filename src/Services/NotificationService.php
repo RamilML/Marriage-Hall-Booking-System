@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Core\Exceptions\ForbiddenException;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Translator;
+use App\Mail\MailerInterface;
 use App\Repositories\NotificationRepository;
 use App\Repositories\UserRepository;
 use App\Security\Sanitizer;
@@ -17,6 +18,8 @@ final class NotificationService
         private readonly NotificationRepository $notifications,
         private readonly UserRepository $users,
         private readonly ?Translator $translator = null,
+        private readonly ?MailerInterface $mailer = null,
+        private readonly string $appUrl = '',
     ) {
     }
 
@@ -29,16 +32,53 @@ final class NotificationService
         ?int $entityId = null,
         ?string $actionUrl = null
     ): int {
-        return $this->notifications->create([
+        $cleanTitle = Sanitizer::cleanString($title);
+        $cleanMessage = Sanitizer::cleanMultiline($message);
+        $safeUrl = Sanitizer::safeActionUrl($actionUrl);
+
+        $id = $this->notifications->create([
             'user_id' => $userId,
             'type' => Sanitizer::cleanString($type),
-            'title' => Sanitizer::cleanString($title),
-            'message' => Sanitizer::cleanMultiline($message),
+            'title' => $cleanTitle,
+            'message' => $cleanMessage,
             'related_entity_type' => $entityType,
             'related_entity_id' => $entityId,
-            'action_url' => Sanitizer::safeActionUrl($actionUrl),
+            'action_url' => $safeUrl,
             'is_read' => 0,
         ]);
+
+        $this->sendEmailCopy($userId, $cleanTitle, $cleanMessage, $safeUrl);
+
+        return $id;
+    }
+
+    /**
+     * Дублирует уведомление на почту. Письмо уходит только на подтверждённый email,
+     * а сбой почты никогда не ломает основное действие (бронь, модерацию и т.д.).
+     */
+    private function sendEmailCopy(int $userId, string $title, string $message, ?string $actionUrl): void
+    {
+        if ($this->mailer === null) {
+            return;
+        }
+
+        try {
+            $user = $this->users->findById($userId);
+            if ($user === null || empty($user['email_verified_at']) || empty($user['email'])) {
+                return;
+            }
+
+            $brand = $this->translator?->t('brand.name') ?? 'ТойЗал';
+            $body = $message;
+            if ($actionUrl !== null && $this->appUrl !== '') {
+                $body .= "\n\n" . rtrim($this->appUrl, '/') . '/' . ltrim($actionUrl, '/');
+            }
+            $body .= "\n\n— {$brand}";
+
+            $this->mailer->send((string) $user['email'], "{$brand}: {$title}", $body);
+        } catch (\Throwable) {
+            // Письмо — дополнительный канал: внутреннее уведомление уже сохранено.
+        }
     }
 
     public function notifyBookingStatusChanged(
@@ -155,6 +195,18 @@ final class NotificationService
         return $this->notify($userId, 'account_security', $title, $message, 'user', $userId, '/client/profile.php');
     }
 
+    public function notifyAccountBlocked(int $userId, string $reason): int
+    {
+        $title = $this->tr('notify.blocked_title', 'Аккаунт заблокирован');
+        $message = $this->tr(
+            'notify.blocked_msg',
+            "Администратор заблокировал вашу учётную запись.\nПричина: {$reason}\nЕсли вы считаете это ошибкой, свяжитесь со службой поддержки.",
+            ['reason' => $reason]
+        );
+
+        return $this->notify($userId, 'account_blocked', $title, $message, 'user', $userId, null);
+    }
+
     /**
      * @return array<int, array<string, mixed>>
      */
@@ -229,5 +281,13 @@ final class NotificationService
             }
         }
         return (string) ($row['venue_name_ru'] ?? $row['name_ru'] ?? $row['name'] ?? 'Ресторан');
+    }
+
+    /**
+     * @param array<string, string|int|float> $params
+     */
+    private function tr(string $key, string $fallback, array $params = []): string
+    {
+        return $this->translator !== null ? $this->translator->t($key, $params) : $fallback;
     }
 }
