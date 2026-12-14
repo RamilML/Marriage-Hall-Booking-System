@@ -91,6 +91,88 @@ final class AuthController
         return Response::redirect($this->url('/auth/login.php'));
     }
 
+    public function showForgot(Request $request): Response
+    {
+        return Response::html($this->view->render('auth/forgot', [
+            'pageTitle' => $this->translator->t('forgot.title') . ' — ' . $this->translator->t('brand.name'),
+        ]));
+    }
+
+    public function forgot(Request $request): Response
+    {
+        $post = $request->allPost();
+        $result = $this->authService->requestPasswordReset((string) ($post['email'] ?? ''), $request->ip());
+
+        if (!$result['ok']) {
+            $this->flash->setErrors($result['errors'] ?? []);
+            $this->flash->setOld($post);
+            $this->flash->error($result['message']);
+            return Response::redirect($this->url('/auth/forgot.php'));
+        }
+
+        $this->flash->info($result['message']);
+        return Response::redirect($this->url('/auth/login.php'));
+    }
+
+    public function showReset(Request $request): Response
+    {
+        $token = (string) $request->query('token', '');
+        if ($this->authService->findUserByResetToken($token) === null) {
+            $this->flash->error($this->translator->t('reset.invalid'));
+            return Response::redirect($this->url('/auth/forgot.php'));
+        }
+
+        return Response::html($this->view->render('auth/reset', [
+            'pageTitle' => $this->translator->t('reset.title') . ' — ' . $this->translator->t('brand.name'),
+            'token' => $token,
+        ]));
+    }
+
+    public function reset(Request $request): Response
+    {
+        $post = $request->allPost();
+        $token = (string) ($post['token'] ?? '');
+
+        $result = $this->authService->resetPassword(
+            $token,
+            (string) ($post['password'] ?? ''),
+            (string) ($post['password_confirmation'] ?? '')
+        );
+
+        if (!$result['ok']) {
+            if (!isset($result['errors'])) {
+                // Ссылка недействительна — показать форму запроса новой
+                $this->flash->error($result['message']);
+                return Response::redirect($this->url('/auth/forgot.php'));
+            }
+            $this->flash->setErrors($result['errors']);
+            $this->flash->error($result['message']);
+            return Response::redirect($this->url('/auth/reset.php?token=' . rawurlencode($token)));
+        }
+
+        $this->flash->success($result['message']);
+        return Response::redirect($this->url('/auth/login.php'));
+    }
+
+    public function verify(Request $request): Response
+    {
+        $result = $this->authService->verifyEmail((string) $request->query('token', ''));
+        $result['ok'] ? $this->flash->success($result['message']) : $this->flash->error($result['message']);
+
+        $target = $this->authService->currentUser() !== null ? '/client/profile.php' : '/auth/login.php';
+        return Response::redirect($this->url($target));
+    }
+
+    public function resendVerification(Request $request): Response
+    {
+        $user = $this->authService->currentUser();
+        $result = $this->authService->resendVerification((int) ($user['id'] ?? 0), $request->ip());
+        $result['ok'] ? $this->flash->success($result['message']) : $this->flash->error($result['message']);
+
+        $back = Sanitizer::safeRedirect((string) $request->post('redirect', '/client/profile.php'), '/client/profile.php');
+        return Response::redirect($this->url($back));
+    }
+
     private function url(string $path): string
     {
         return rtrim($this->baseUrl, '/') . '/' . ltrim($path, '/');
