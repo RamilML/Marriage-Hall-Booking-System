@@ -49,6 +49,8 @@ CREATE TABLE IF NOT EXISTS venues (
     district VARCHAR(120) NULL,
     address VARCHAR(255) NOT NULL,
     phone VARCHAR(30) NULL,
+    instagram TEXT NULL,
+    website TEXT NULL,
     capacity_min INT UNSIGNED NOT NULL DEFAULT 20,
     capacity_max INT UNSIGNED NOT NULL DEFAULT 300,
     price_per_person DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
