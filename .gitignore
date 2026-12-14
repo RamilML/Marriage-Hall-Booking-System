@@ -64,3 +64,7 @@ yarn-error.log*
 assets/uploads/*
 !assets/uploads/.gitkeep
 !assets/uploads/.htaccess
+
+# Секретный ключ подписи ссылок (создаётся сам при первом запуске)
+storage/app.key
+storage/mail.log
