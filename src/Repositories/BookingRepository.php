@@ -85,13 +85,17 @@ final class BookingRepository
         return (int) $stmt->fetchColumn() > 0;
     }
 
-        public function approvedVenues(): array
+       public function approvedVenues(): array
     {
         $stmt = $this->pdo->query(
-            "SELECT id, name_ru, name_kg, city, district, capacity_min, capacity_max, price_per_person
-             FROM venues
-             WHERE status = 'approved'
-             ORDER BY id"
+            "SELECT v.id, v.name_ru, v.name_kg, v.city, v.district, v.capacity_min, v.capacity_max, v.price_per_person,
+                    (SELECT p.file_path FROM venue_photos p
+                     WHERE p.venue_id = v.id
+                     ORDER BY p.is_main DESC, p.sort_order ASC, p.id ASC
+                     LIMIT 1) AS photo_path
+             FROM venues v
+             WHERE v.status = 'approved'
+             ORDER BY v.id"
         );
         return $stmt->fetchAll();
     }
