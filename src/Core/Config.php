@@ -12,7 +12,7 @@ final class Config
     {
         $this->loadEnv($basePath . DIRECTORY_SEPARATOR . '.env');
 
-        foreach (['app', 'database', 'integration'] as $section) {
+        foreach (['app', 'database', 'integration', 'mail'] as $section) {
             $file = $basePath . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . $section . '.php';
             if (is_file($file)) {
                 $this->items[$section] = require $file;

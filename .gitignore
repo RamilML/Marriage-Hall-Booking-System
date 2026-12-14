@@ -19,6 +19,8 @@ storage/*.sqlite
 storage/*.sqlite3
 storage/stub_data.json
 storage/rate_limits/
+storage/app.key
+storage/mail.log
 
 # Cache and temporary files
 tmp/

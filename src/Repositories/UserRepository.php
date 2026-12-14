@@ -83,6 +83,30 @@ final class UserRepository
         ]);
     }
 
+    public function markEmailVerified(int $id): void
+    {
+        $now = date('Y-m-d H:i:s');
+        $stmt = $this->pdo->prepare(
+            'UPDATE users SET email_verified_at = :verified_at, updated_at = :updated_at WHERE id = :id'
+        );
+        $stmt->execute([
+            ':verified_at' => $now,
+            ':updated_at' => $now,
+            ':id' => $id,
+        ]);
+    }
+
+    public function clearEmailVerification(int $id): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE users SET email_verified_at = NULL, updated_at = :updated_at WHERE id = :id'
+        );
+        $stmt->execute([
+            ':updated_at' => date('Y-m-d H:i:s'),
+            ':id' => $id,
+        ]);
+    }
+
     public function updateLastLogin(int $id): void
     {
         $now = date('Y-m-d H:i:s');

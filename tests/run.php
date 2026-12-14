@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Autoloader;
+use Tests\Integration\AccountRecoveryFlowTest;
 use Tests\Integration\EndToEndFlowTest;
 use Tests\Security\FormSecurityTest;
 use Tests\TestRunner;
+use Tests\Unit\AccountRecoveryTest;
 use Tests\Unit\AdminServiceTest;
 use Tests\Unit\AuthServiceTest;
 use Tests\Unit\BookingCancellationTest;
@@ -29,8 +31,10 @@ require_once __DIR__ . '/Unit/BookingServiceTest.php';
 require_once __DIR__ . '/Unit/ReviewServiceTest.php';
 require_once __DIR__ . '/Unit/NotificationServiceTest.php';
 require_once __DIR__ . '/Unit/AdminServiceTest.php';
+require_once __DIR__ . '/Unit/AccountRecoveryTest.php';
 require_once __DIR__ . '/Security/FormSecurityTest.php';
 require_once __DIR__ . '/Integration/EndToEndFlowTest.php';
+require_once __DIR__ . '/Integration/AccountRecoveryFlowTest.php';
 
 $runner = new TestRunner();
 $exitCode = $runner->run([
@@ -42,8 +46,10 @@ $exitCode = $runner->run([
     ReviewServiceTest::class,
     NotificationServiceTest::class,
     AdminServiceTest::class,
+    AccountRecoveryTest::class,
     FormSecurityTest::class,
     EndToEndFlowTest::class,
+    AccountRecoveryFlowTest::class,
 ]);
 
 exit($exitCode);
