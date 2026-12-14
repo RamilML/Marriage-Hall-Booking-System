@@ -13,6 +13,7 @@ final class Request
         private readonly array $post = [],
         private readonly array $server = [],
         private readonly array $headers = [],
+        private readonly array $files = [],
     ) {
     }
 
@@ -45,7 +46,7 @@ final class Request
             }
         }
 
-        return new self($method, $path, $_GET, $_POST, $_SERVER, $headers);
+               return new self($method, $path, $_GET, $_POST, $_SERVER, $headers, $_FILES);
     }
 
     public function method(): string
@@ -77,7 +78,43 @@ final class Request
     {
         return $this->post;
     }
+    /**
+     * Загруженный файл (запись из $_FILES) или null.
+     */
+    public function file(string $key): ?array
+    {
+        $file = $this->files[$key] ?? null;
+        return is_array($file) ? $file : null;
+    }
 
+    /**
+     * Все файлы поля с несколькими файлами (name="photos[]") в виде списка записей.
+     *
+     * @return array<int, array{name: string, type: string, tmp_name: string, error: int, size: int}>
+     */
+    public function files(string $key): array
+    {
+        $entry = $this->files[$key] ?? null;
+        if (!is_array($entry) || !isset($entry['name'])) {
+            return [];
+        }
+
+        if (!is_array($entry['name'])) {
+            return [$entry];
+        }
+
+        $list = [];
+        foreach (array_keys($entry['name']) as $i) {
+            $list[] = [
+                'name' => (string) ($entry['name'][$i] ?? ''),
+                'type' => (string) ($entry['type'][$i] ?? ''),
+                'tmp_name' => (string) ($entry['tmp_name'][$i] ?? ''),
+                'error' => (int) ($entry['error'][$i] ?? UPLOAD_ERR_NO_FILE),
+                'size' => (int) ($entry['size'][$i] ?? 0),
+            ];
+        }
+        return $list;
+    }
     public function input(string $key, mixed $default = null): mixed
     {
         return $this->post[$key] ?? $this->query[$key] ?? $default;

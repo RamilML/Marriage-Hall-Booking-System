@@ -3,7 +3,11 @@
 declare(strict_types=1);
 
 namespace App\Core;
-
+use App\Controllers\OwnerController;
+use App\Repositories\OwnerRepository;
+use App\Services\OwnerBookingService;
+use App\Services\OwnerVenueService;
+use App\Services\VenuePhotoService;
 use App\Contracts\BookingGatewayInterface;
 use App\Contracts\VenueGatewayInterface;
 use App\Controllers\AdminController;
@@ -222,7 +226,11 @@ final class Application
 
             foreach ($match['guards'] as $guard) {
                 if ($guard === 'guest' && $currentUser !== null) {
-                    $target = ($currentUser['role'] ?? '') === 'admin' ? '/admin/dashboard.php' : '/client/profile.php';
+                        $target = match ($currentUser['role'] ?? '') {
+                        'admin' => '/admin/dashboard.php',
+                        'restaurant_owner' => '/owner/dashboard.php',
+                        default => '/client/profile.php',
+                    };
                     return Response::redirect($this->url($target));
                 }
 
@@ -233,7 +241,18 @@ final class Application
                     $this->flash->warning($this->translator->t('auth.login_required'));
                     return Response::redirect($this->url('/auth/login.php?redirect=' . urlencode($request->path())));
                 }
-
+                if ($guard === 'owner') {
+                    if ($currentUser === null) {
+                        if ($isApi) {
+                            return Response::json(['ok' => false, 'error' => $this->translator->t('auth.login_required')], 401);
+                        }
+                        $this->flash->warning($this->translator->t('auth.login_required'));
+                        return Response::redirect($this->url('/auth/login.php?redirect=' . urlencode($request->path())));
+                    }
+                    if (($currentUser['role'] ?? '') !== 'restaurant_owner') {
+                        throw new ForbiddenException($this->translator->t('error.owner_only'));
+                    }
+                }
                 if ($guard === 'admin') {
                     if ($currentUser === null) {
                         if ($isApi) {
@@ -388,7 +407,7 @@ final class Application
         }
 
         $scriptName = str_replace('\\', '/', (string) $_SERVER['SCRIPT_NAME']);
-        $knownDirs = ['/auth/', '/client/', '/booking/', '/admin/', '/api/'];
+        $knownDirs = ['/auth/', '/client/', '/booking/', '/owner/', '/admin/', '/api/'];
         foreach ($knownDirs as $dir) {
             $pos = strpos($scriptName, $dir);
             if ($pos !== false) {
@@ -473,6 +492,28 @@ final class Application
             $this->baseUrl
         );
 
+                // Кабинет владельца (участник № 3)
+        $ownerRepo = new OwnerRepository($this->pdo);
+        $ownerVenueService = new OwnerVenueService($ownerRepo, $notificationService, $this->rateLimiter, $this->translator);
+        $ownerPhotoService = new VenuePhotoService(
+            $ownerRepo,
+            $ownerVenueService,
+            $this->translator,
+            $this->basePath . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'venues',
+            'assets/uploads/venues'
+        );
+        $ownerBookingService = new OwnerBookingService($ownerRepo, $notificationService, $this->translator);
+        $owner = new OwnerController(
+            $this->view,
+            $this->flash,
+            $authService,
+            $ownerVenueService,
+            $ownerPhotoService,
+            $ownerBookingService,
+            $ownerRepo,
+            $this->translator,
+            $this->baseUrl
+        );
         // Public
         $this->router->get('/client/reviews.php', [$reviews, 'index']);
         $this->router->post('/client/reviews.php', [$reviews, 'handlePost'], ['auth']);
@@ -490,6 +531,19 @@ final class Application
         $this->router->get('/auth/verify.php', [$auth, 'verify']);
         $this->router->post('/auth/verify.php', [$auth, 'resendVerification'], ['auth']);
 
+                // Owner cabinet
+        $this->router->get('/owner/register.php', [$owner, 'showRegister'], ['guest']);
+        $this->router->post('/owner/register.php', [$owner, 'register'], ['guest']);
+        $this->router->get('/owner/dashboard.php', [$owner, 'dashboard'], ['owner']);
+        $this->router->get('/owner/venues.php', [$owner, 'venues'], ['owner']);
+        $this->router->get('/owner/venue_edit.php', [$owner, 'venueForm'], ['owner']);
+        $this->router->post('/owner/venue_edit.php', [$owner, 'saveVenue'], ['owner']);
+        $this->router->get('/owner/photos.php', [$owner, 'photos'], ['owner']);
+        $this->router->post('/owner/photos.php', [$owner, 'handlePhotoPost'], ['owner']);
+        $this->router->get('/owner/bookings.php', [$owner, 'bookings'], ['owner']);
+        $this->router->post('/owner/bookings.php', [$owner, 'handleBookingPost'], ['owner']);
+        $this->router->get('/owner/calendar.php', [$owner, 'calendar'], ['owner']);
+        $this->router->post('/owner/calendar.php', [$owner, 'handleCalendarPost'], ['owner']);
         // Client Profile, Settings, Bookings & Notifications
         $this->router->get('/client/profile.php', [$cabinet, 'dashboard'], ['auth']);
         $this->router->post('/client/profile.php', [$cabinet, 'handleProfilePost'], ['auth']);
