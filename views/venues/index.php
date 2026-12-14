@@ -22,20 +22,7 @@ $selectedCat = (int) ($filters['category_id'] ?? 0);
 
 <section class="tz-filter-panel">
     <form id="catalog-filter-form" method="get" action="<?= $e($url('/client/venues.php')) ?>">
-        <input type="hidden" id="f-category-hidden" name="category_id" value="<?= $selectedCat ?>">
 
-        <!-- Верхние кнопки-вкладки категорий (как в портфолио) -->
-        <div class="tz-cat-tabs" role="tablist">
-            <button type="button" class="tz-cat-tab<?= $selectedCat === 0 ? ' active' : '' ?>" data-cat="0">
-                <?= $e($t('catalog.category_all')) ?>
-            </button>
-            <?php foreach ($categories as $cat): ?>
-                <?php $catName = ($lang === 'kg' && !empty($cat['name_kg'])) ? $cat['name_kg'] : $cat['name_ru']; ?>
-                <button type="button" class="tz-cat-tab<?= $selectedCat === (int) $cat['id'] ? ' active' : '' ?>" data-cat="<?= (int) $cat['id'] ?>">
-                    <?= $e($catName) ?>
-                </button>
-            <?php endforeach; ?>
-        </div>
 
         <!-- Горизонтальная строка фильтров -->
         <div class="tz-filter-row">
