@@ -21,7 +21,8 @@ $link = static fn(string $m): string => $url('/owner/calendar.php?venue_id=' . $
 
 <?php if (count($ownerVenues) > 1): ?>
     <form class="filter-bar" method="get" action="<?= $e($url('/owner/calendar.php')) ?>">
-        <select class="form-control" name="venue_id" onchange="this.form.submit()">
+        <input type="hidden" name="month" value="<?= $e($monthKey) ?>">
+        <select class="form-control" name="venue_id" data-autosubmit>
             <?php foreach ($ownerVenues as $ov): ?>
                 <option value="<?= (int) $ov['id'] ?>" <?= $vid === (int) $ov['id'] ? 'selected' : '' ?>><?= $e($localized($ov, 'name')) ?></option>
             <?php endforeach; ?>

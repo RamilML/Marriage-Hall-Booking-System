@@ -55,7 +55,7 @@
                                 <button type="submit" class="btn btn-secondary btn-sm"><?= $e($t('owner.photo_make_main')) ?></button>
                             </form>
                         <?php endif; ?>
-                        <form method="post" action="<?= $e($url('/owner/photos.php')) ?>" class="inline-form" onsubmit="return confirm('<?= $e($t('owner.photo_confirm_delete')) ?>');">
+                        <form method="post" action="<?= $e($url('/owner/photos.php')) ?>" class="inline-form" data-confirm="<?= $e($t('owner.photo_confirm_delete')) ?>">
                             <?= $csrfField ?>
                             <input type="hidden" name="venue_id" value="<?= $vid ?>">
                             <input type="hidden" name="photo_id" value="<?= $pid ?>">

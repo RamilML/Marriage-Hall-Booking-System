@@ -37,7 +37,7 @@ $tabs = [
 <?php if (count($ownerVenues) > 1 || $venueFilter > 0): ?>
     <form class="filter-bar" method="get" action="<?= $e($url('/owner/bookings.php')) ?>">
         <?php if ($statusFilter !== ''): ?><input type="hidden" name="status" value="<?= $e($statusFilter) ?>"><?php endif; ?>
-        <select class="form-control" name="venue_id" onchange="this.form.submit()">
+        <select class="form-control" name="venue_id" data-autosubmit>
             <option value="0"><?= $e($t('owner.all_venues')) ?></option>
             <?php foreach ($ownerVenues as $ov): ?>
                 <option value="<?= (int) $ov['id'] ?>" <?= $venueFilter === (int) $ov['id'] ? 'selected' : '' ?>><?= $e($localized($ov, 'name')) ?></option>
