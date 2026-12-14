@@ -15,6 +15,7 @@ use App\Controllers\ApiController;
 use App\Controllers\AuthController;
 use App\Controllers\BookingController;
 use App\Controllers\CabinetController;
+use App\Controllers\CatalogController;
 use App\Controllers\NotificationController;
 use App\Controllers\ReviewController;
 use App\Core\Exceptions\ForbiddenException;
@@ -35,6 +36,7 @@ use App\Repositories\BookingRepository;
 use App\Repositories\NotificationRepository;
 use App\Repositories\ReviewRepository;
 use App\Repositories\UserRepository;
+use App\Repositories\VenueCatalogRepository;
 use App\Security\Csrf;
 use App\Security\NativeSession;
 use App\Security\RateLimiter;
@@ -491,6 +493,15 @@ final class Application
             $this->translator,
             $this->baseUrl
         );
+
+        // Catalog & Home (Participant 1)
+        $catalogRepo = new VenueCatalogRepository($this->pdo);
+        $catalog = new CatalogController($this->view, $catalogRepo, $this->translator, $this->baseUrl);
+        $this->router->get('/', [$catalog, 'home']);
+        $this->router->get('/index.php', [$catalog, 'home']);
+        $this->router->get('/client/venues.php', [$catalog, 'index']);
+        $this->router->get('/client/venue_detail.php', [$catalog, 'show']);
+        $this->router->get('/api/venues.php', [$catalog, 'apiSearch']);
 
                 // Кабинет владельца (участник № 3)
         $ownerRepo = new OwnerRepository($this->pdo);

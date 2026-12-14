@@ -262,7 +262,7 @@ final class BookingService
                 $this->t('booking.dep_notify_owner_msg', $params),
                 'booking',
                 $bookingId,
-                '/client/notifications.php'
+                '/owner/bookings.php'
             );
         }
 

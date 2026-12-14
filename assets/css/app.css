@@ -226,16 +226,19 @@ a:hover {
 }
 
 @media (max-width: 900px) {
+
     .grid-3,
     .grid-4 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
     .grid-2 {
         grid-template-columns: 1fr;
     }
 }
 
 @media (max-width: 600px) {
+
     .grid-3,
     .grid-4 {
         grid-template-columns: 1fr;
@@ -632,7 +635,489 @@ th {
     color: var(--text-muted);
 }
 
-.mt-2 { margin-top: 10px; }
-.mt-3 { margin-top: 16px; }
-.mb-2 { margin-bottom: 10px; }
-.mb-3 { margin-bottom: 16px; }
+.mt-2 {
+    margin-top: 10px;
+}
+
+.mt-3 {
+    margin-top: 16px;
+}
+
+.mb-2 {
+    margin-bottom: 10px;
+}
+
+.mb-3 {
+    margin-bottom: 16px;
+}
+
+
+/* =========================================================
+   Catalog & Home Page (Toi.kg Warm Editorial Style)
+   ========================================================= */
+.tz-hero {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    background: linear-gradient(120deg, #f3ebe3 0%, #eadcd0 55%, #dfcbb9 100%);
+    border: 1px solid #e2d4c7;
+    padding: 3.5rem 2.5rem;
+    margin-bottom: 2.75rem;
+    box-shadow: 0 14px 34px rgba(68, 36, 26, 0.07);
+}
+
+.tz-hero-bg {
+    position: absolute;
+    inset: 0;
+    background-image: url('https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1600&q=80');
+    background-size: cover;
+    background-position: center;
+    opacity: 0.22;
+    pointer-events: none;
+}
+
+.tz-hero-content {
+    position: relative;
+    z-index: 1;
+    max-width: 820px;
+}
+
+.tz-hero-title {
+    font-size: clamp(1.9rem, 3.2vw, 2.75rem);
+    line-height: 1.15;
+    font-weight: 800;
+    color: #2b1815;
+    margin: 0 0 0.75rem;
+}
+
+.tz-hero-subtitle {
+    font-size: 1.08rem;
+    color: #5c433d;
+    margin: 0 0 2rem;
+}
+
+.tz-search-bar {
+    display: grid;
+    grid-template-columns: 1.3fr 1.2fr auto;
+    gap: 0.75rem;
+    background: #ffffff;
+    padding: 0.75rem;
+    border-radius: 16px;
+    border: 1px solid #e6dad0;
+    box-shadow: 0 12px 28px rgba(43, 24, 21, 0.1);
+    align-items: center;
+}
+
+.tz-search-field {
+    display: flex;
+    flex-direction: column;
+    padding: 0.35rem 0.75rem;
+    border-right: 1px solid #efe6de;
+}
+
+.tz-search-field:last-of-type {
+    border-right: none;
+}
+
+.tz-search-field label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #8c6d65;
+    margin-bottom: 0.2rem;
+}
+
+.tz-search-field select,
+.tz-search-field input {
+    border: none;
+    background: transparent;
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: #2b1815;
+    padding: 0.15rem 0;
+    outline: none;
+    width: 100%;
+}
+
+.tz-search-btn {
+    padding: 0.95rem 1.75rem;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Category Pills / Cards Row */
+.tz-section {
+    margin-bottom: 3rem;
+}
+
+.tz-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-bottom: 1.35rem;
+    flex-wrap: wrap;
+}
+
+.tz-section-title {
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: #2b1815;
+    margin: 0 0 0.25rem;
+}
+
+.tz-section-sub {
+    color: #6e5751;
+    margin: 0;
+    font-size: 0.96rem;
+}
+
+.tz-occasion-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 0.85rem;
+}
+
+.tz-occasion-card {
+    background: #ffffff;
+    border: 1px solid #e8ddd3;
+    border-radius: 14px;
+    padding: 1.1rem 0.85rem;
+    text-align: center;
+    text-decoration: none;
+    color: #2b1815;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.tz-occasion-card:hover {
+    transform: translateY(-3px);
+    border-color: #7f1d22;
+    box-shadow: 0 10px 22px rgba(127, 29, 34, 0.08);
+}
+
+.tz-occasion-icon {
+    font-size: 1.65rem;
+    line-height: 1;
+}
+
+.tz-occasion-name {
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+/* Top Filter Bar (Catalog Page - Veonix Portfolio Style) */
+.tz-filter-panel {
+    background: #ffffff;
+    border: 1px solid #e6dad0;
+    border-radius: 18px;
+    padding: 1.25rem 1.4rem;
+    margin-bottom: 1.75rem;
+    box-shadow: 0 8px 24px rgba(43, 24, 21, 0.04);
+}
+
+.tz-cat-tabs {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #f1e8e0;
+}
+
+.tz-cat-tab {
+    padding: 0.48rem 1rem;
+    border-radius: 999px;
+    border: 1px solid #e2d4c7;
+    background: #faf7f4;
+    color: #4a3530;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.tz-cat-tab:hover {
+    border-color: #7f1d22;
+    color: #7f1d22;
+}
+
+.tz-cat-tab.active {
+    background: #7f1d22;
+    border-color: #7f1d22;
+    color: #ffffff;
+}
+
+.tz-filter-row {
+    display: grid;
+    grid-template-columns: 1.4fr 1.1fr 1fr 1.2fr 1fr auto;
+    gap: 0.75rem;
+    align-items: end;
+}
+
+.tz-f-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.tz-f-item label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #6e5751;
+}
+
+.tz-f-item input,
+.tz-f-item select {
+    width: 100%;
+    height: 40px;
+    padding: 0 0.75rem;
+    border: 1px solid #dccdc0;
+    border-radius: 10px;
+    background: #fcfaf8;
+    font-size: 0.9rem;
+    color: #2b1815;
+    box-sizing: border-box;
+}
+
+.tz-f-item input:focus,
+.tz-f-item select:focus {
+    outline: none;
+    border-color: #7f1d22;
+    background: #ffffff;
+}
+
+.tz-price-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem;
+}
+
+.tz-filter-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.9rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed #ece0d6;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.tz-check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #3d2823;
+    cursor: pointer;
+}
+
+/* 3-Column Venue Cards Grid */
+.tz-venues-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+
+.tz-venue-card {
+    background: #ffffff;
+    border: 1px solid #e6dad0;
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tz-venue-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px rgba(43, 24, 21, 0.1);
+}
+
+.tz-venue-media {
+    position: relative;
+    height: 220px;
+    background: #efe6de;
+    overflow: hidden;
+}
+
+.tz-venue-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
+}
+
+.tz-venue-card:hover .tz-venue-media img {
+    transform: scale(1.04);
+}
+
+.tz-venue-badges {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    pointer-events: none;
+}
+
+.tz-badge {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    backdrop-filter: blur(6px);
+}
+
+.tz-badge-verified {
+    background: rgba(22, 101, 52, 0.92);
+    color: #ffffff;
+}
+
+.tz-badge-deposit {
+    background: rgba(255, 255, 255, 0.92);
+    color: #2b1815;
+}
+
+.tz-venue-body {
+    padding: 1.2rem 1.25rem 1.3rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.tz-venue-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+}
+
+.tz-venue-cat {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #7f1d22;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.tz-venue-rating {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #b45309;
+}
+
+.tz-venue-title {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #2b1815;
+    margin: 0 0 0.55rem;
+}
+
+.tz-venue-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.32rem;
+    font-size: 0.88rem;
+    color: #5c433d;
+    margin-bottom: 1rem;
+}
+
+.tz-venue-footer {
+    margin-top: auto;
+    padding-top: 0.9rem;
+    border-top: 1px solid #f2eae3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.tz-venue-price-label {
+    display: block;
+    font-size: 0.75rem;
+    color: #8c6d65;
+}
+
+.tz-venue-price-val {
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #2b1815;
+}
+
+.tz-venue-actions {
+    display: flex;
+    gap: 0.45rem;
+}
+
+/* Bottom CTA Banner */
+.tz-cta-banner {
+    background: linear-gradient(135deg, #5c161a 0%, #7f1d22 100%);
+    color: #ffffff;
+    border-radius: 20px;
+    padding: 2.5rem 2rem;
+    text-align: center;
+    margin-top: 1rem;
+}
+
+.tz-cta-banner h2 {
+    color: #ffffff;
+    margin: 0 0 0.5rem;
+    font-size: 1.65rem;
+}
+
+.tz-cta-banner p {
+    color: rgba(255, 255, 255, 0.88);
+    margin: 0 0 1.35rem;
+}
+
+.tz-cta-btn {
+    display: inline-block;
+    background: #ffffff;
+    color: #7f1d22;
+    font-weight: 800;
+    padding: 0.8rem 1.75rem;
+    border-radius: 999px;
+    text-decoration: none;
+}
+
+@media (max-width: 1024px) {
+    .tz-venues-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .tz-filter-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .tz-search-bar {
+        grid-template-columns: 1fr;
+    }
+
+    .tz-search-field {
+        border-right: none;
+        border-bottom: 1px solid #efe6de;
+    }
+
+    .tz-venues-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .tz-filter-row {
+        grid-template-columns: 1fr;
+    }
+}
