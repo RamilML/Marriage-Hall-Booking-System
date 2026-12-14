@@ -8,6 +8,15 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Списки-фильтры, которые сразу отправляют форму при выборе (inline onchange запрещён CSP).
+    document.querySelectorAll('select[data-autosubmit]').forEach((select) => {
+        select.addEventListener('change', () => {
+            if (select.form) {
+                select.form.submit();
+            }
+        });
+    });
+
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
     const baseMeta = document.querySelector('meta[name="base-url"]');
     const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') || '' : '';
