@@ -272,6 +272,90 @@ final class BookingService
             'message' => $this->t('booking.dep_paid_ok', $params),
         ];
     }
+    
+    public function confirm(array $actor, int $bookingId, ?DateTimeImmutable $now = null): array
+    {
+        return $this->decide($actor, $bookingId, 'confirmed', null, $now);
+    }
+
+    public function reject(array $actor, int $bookingId, string $reason, ?DateTimeImmutable $now = null): array
+    {
+        return $this->decide($actor, $bookingId, 'rejected', $reason, $now);
+    }
+
+    private function decide(array $actor, int $bookingId, string $newStatus, ?string $reason, ?DateTimeImmutable $now): array
+    {
+        $now ??= new DateTimeImmutable('now');
+        $actorId = (int) ($actor['id'] ?? 0);
+        $role = (string) ($actor['role'] ?? '');
+
+        if (!in_array($role, ['restaurant_owner', 'admin'], true)) {
+            throw new ForbiddenException($this->t('booking.dec_err_forbidden'));
+        }
+
+        $booking = $this->repository->findBookingForDecision($bookingId);
+        if ($booking === null) {
+            throw new NotFoundException($this->t('booking.dep_err_missing'));
+        }
+
+        if ($role !== 'admin' && !$this->repository->isVenueOwner((int) $booking['venue_id'], $actorId)) {
+            throw new ForbiddenException($this->t('booking.dec_err_forbidden'));
+        }
+
+        if (($booking['status'] ?? '') !== 'pending') {
+            return $this->fail('status', 'booking.dec_err_status');
+        }
+
+        $cleanReason = null;
+        if ($newStatus === 'rejected') {
+            $cleanReason = Sanitizer::cleanMultiline((string) $reason);
+            $length = mb_strlen($cleanReason, 'UTF-8');
+            if ($length < 5 || $length > 500) {
+                return $this->fail('reason', 'booking.dec_err_reason');
+            }
+        }
+
+        if ($newStatus === 'confirmed') {
+            try {
+                $eventDate = new DateTimeImmutable((string) $booking['event_date']);
+            } catch (\Throwable) {
+                return $this->fail('status', 'booking.dec_err_past');
+            }
+            if ($eventDate <= $now) {
+                return $this->fail('status', 'booking.dec_err_past');
+            }
+        }
+
+        try {
+            $updated = $this->repository->updateDecision($bookingId, $newStatus, $cleanReason, $now->format('Y-m-d H:i:s'));
+        } catch (PDOException $e) {
+            if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
+                return $this->fail('status', 'booking.dec_err_taken');
+            }
+            throw $e;
+        }
+
+        if (!$updated) {
+            return $this->fail('status', 'booking.dec_err_status');
+        }
+
+        $this->notifications->notifyBookingStatusChanged(
+            (int) $booking['user_id'],
+            $bookingId,
+            'pending',
+            $newStatus,
+            $this->translator->localized($booking, 'venue_name'),
+            $cleanReason
+        );
+
+        $key = $newStatus === 'confirmed' ? 'booking.dec_confirmed_ok' : 'booking.dec_rejected_ok';
+
+        return [
+            'ok' => true,
+            'status' => $newStatus,
+            'message' => $this->t($key, ['id' => $bookingId]),
+        ];
+    }
 
     public function expireStale(?DateTimeImmutable $now = null): int
     {

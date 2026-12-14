@@ -215,6 +215,56 @@ final class BookingRepository
         ]);
         return (int) $this->pdo->lastInsertId();
     }
+    
+    public function findBookingForDecision(int $bookingId): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT b.id, b.user_id, b.venue_id, b.status, b.event_date,
+                    COALESCE(b.venue_name_ru, v.name_ru) AS venue_name_ru,
+                    COALESCE(b.venue_name_kg, v.name_kg) AS venue_name_kg
+             FROM bookings b
+             LEFT JOIN venues v ON v.id = b.venue_id
+             WHERE b.id = :id
+             LIMIT 1'
+        );
+        $stmt->execute([':id' => $bookingId]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    public function isVenueOwner(int $venueId, int $userId): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT
+                (SELECT COUNT(*) FROM venues WHERE id = :venue_a AND owner_id = :user_a)
+              + (SELECT COUNT(*) FROM venue_owners WHERE venue_id = :venue_b AND user_id = :user_b)'
+        );
+        $stmt->execute([
+            ':venue_a' => $venueId,
+            ':user_a' => $userId,
+            ':venue_b' => $venueId,
+            ':user_b' => $userId,
+        ]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    public function updateDecision(int $bookingId, string $status, ?string $reason, string $at): bool
+    {
+        $stmt = $this->pdo->prepare(
+            "UPDATE bookings
+             SET status = :status,
+                 cancellation_reason = :reason,
+                 updated_at = :updated_at
+             WHERE id = :id AND status = 'pending'"
+        );
+        $stmt->execute([
+            ':status' => $status,
+            ':reason' => $reason,
+            ':updated_at' => $at,
+            ':id' => $bookingId,
+        ]);
+        return $stmt->rowCount() > 0;
+    }
 
     public function begin(): void
     {

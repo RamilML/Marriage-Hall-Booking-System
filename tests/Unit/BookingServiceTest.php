@@ -341,4 +341,81 @@ final class BookingServiceTest extends TestCase
 
         $this->assertSame(0, $this->paidDepositCount($id));
     }
+        private function ownerActor(string $key = 'owner1'): array
+    {
+        return ['id' => $this->ids[$key], 'role' => 'restaurant_owner', 'full_name' => 'Владелец'];
+    }
+
+    private function statusOf(int $bookingId): string
+    {
+        return (string) $this->bookingGateway->findById($bookingId)['status'];
+    }
+
+    public function testOwnerConfirmsAndRejectsPendingBookingsAndClientIsNotified(): void
+    {
+        $confirmId = $this->insertBooking(1, '2030-09-10', 'pending');
+        $rejectId = $this->insertBooking(1, '2030-09-11', 'pending');
+        $this->pdo->exec("UPDATE bookings SET notes = 'Нужна сцена и диджей' WHERE id = " . $rejectId);
+        $before = $this->notifications->countUnread($this->ids['client2']);
+
+        $confirmed = $this->service->confirm($this->ownerActor(), $confirmId, $this->now);
+        $this->assertTrue($confirmed['ok'], 'Owner should confirm');
+        $this->assertSame('confirmed', $this->statusOf($confirmId));
+
+        $rejected = $this->service->reject($this->ownerActor(), $rejectId, 'Зал занят на этот день', $this->now);
+        $this->assertTrue($rejected['ok'], 'Owner should reject');
+        $row = $this->bookingGateway->findById($rejectId);
+        $this->assertSame('rejected', $row['status']);
+        $this->assertSame('Зал занят на этот день', (string) $row['cancellation_reason']);
+        $this->assertSame('Нужна сцена и диджей', (string) $row['notes']);
+
+        $this->assertEquals($before + 2, $this->notifications->countUnread($this->ids['client2']));
+
+        $again = $this->service->confirm($this->ownerActor(), $confirmId, $this->now);
+        $this->assertFalse($again['ok']);
+        $this->assertSame('confirmed', $this->statusOf($confirmId));
+    }
+
+    public function testOnlyTheVenueOwnerOrAdminCanDecide(): void
+    {
+        $id = $this->insertBooking(1, '2030-09-12', 'pending');
+        $before = $this->notifications->countUnread($this->ids['client2']);
+
+        $this->assertThrows(ForbiddenException::class, function () use ($id): void {
+            $this->service->confirm($this->ownerActor('owner2'), $id, $this->now);
+        });
+        $this->assertThrows(ForbiddenException::class, function () use ($id): void {
+            $this->service->confirm($this->client, $id, $this->now);
+        });
+        $this->assertThrows(ForbiddenException::class, function () use ($id): void {
+            $this->service->reject($this->bookingOwnerUser(), $id, 'Причина отказа', $this->now);
+        });
+        $this->assertThrows(NotFoundException::class, function (): void {
+            $this->service->confirm($this->ownerActor(), 999999, $this->now);
+        });
+
+        $this->assertSame('pending', $this->statusOf($id));
+        $this->assertEquals($before, $this->notifications->countUnread($this->ids['client2']));
+
+        $admin = ['id' => $this->ids['admin'], 'role' => 'admin', 'full_name' => 'Админ'];
+        $this->assertTrue($this->service->confirm($admin, $id, $this->now)['ok']);
+        $this->assertSame('confirmed', $this->statusOf($id));
+    }
+
+    public function testCancelledPastAndInvalidDecisionsAreRejected(): void
+    {
+        $cancelledId = $this->insertBooking(1, '2030-09-13', 'cancelled');
+        $pastId = $this->insertBooking(1, '2029-05-01', 'pending');
+        $freshId = $this->insertBooking(1, '2030-09-14', 'pending');
+
+        $this->assertFalse($this->service->confirm($this->ownerActor(), $cancelledId, $this->now)['ok']);
+        $this->assertSame('cancelled', $this->statusOf($cancelledId));
+
+        $this->assertFalse($this->service->confirm($this->ownerActor(), $pastId, $this->now)['ok']);
+        $this->assertSame('pending', $this->statusOf($pastId));
+
+        $this->assertFalse($this->service->reject($this->ownerActor(), $freshId, 'нет', $this->now)['ok']);
+        $this->assertFalse($this->service->reject($this->ownerActor(), $freshId, str_repeat('а', 501), $this->now)['ok']);
+        $this->assertSame('pending', $this->statusOf($freshId));
+    }
 }
