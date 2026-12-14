@@ -420,7 +420,7 @@ final class BookingService
                 $this->t('booking.notify_owner_msg', $params),
                 'booking',
                 $bookingId,
-                '/client/notifications.php'
+                '/owner/bookings.php'
             );
         }
     }
