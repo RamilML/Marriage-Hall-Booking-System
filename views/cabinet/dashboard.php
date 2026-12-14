@@ -10,6 +10,8 @@
     </div>
 </div>
 
+<?php $verifyRedirect = '/client/profile.php'; require __DIR__ . '/_verify_banner.php'; ?>
+
 <div class="grid grid-4 mb-3">
     <div class="stat-card">
         <div class="stat-label"><?= $e($t('cabinet.total_bookings')) ?></div>

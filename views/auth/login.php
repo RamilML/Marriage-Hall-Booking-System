@@ -20,6 +20,7 @@
             <?php if ($err = $fieldError('password')): ?>
                 <div class="form-error"><?= $e($err) ?></div>
             <?php endif; ?>
+            <div class="form-hint"><a href="<?= $e($url('/auth/forgot.php')) ?>"><?= $e($t('auth.forgot_link')) ?></a></div>
         </div>
 
         <div class="row-actions">
