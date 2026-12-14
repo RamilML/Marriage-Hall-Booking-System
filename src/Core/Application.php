@@ -22,6 +22,10 @@ use App\Integration\Pdo\PdoVenueGateway;
 use App\Integration\Stub\StubBookingGateway;
 use App\Integration\Stub\StubStore;
 use App\Integration\Stub\StubVenueGateway;
+use App\Mail\ArrayMailer;
+use App\Mail\LogMailer;
+use App\Mail\MailerInterface;
+use App\Mail\NativeMailer;
 use App\Repositories\AdminLogRepository;
 use App\Repositories\BookingRepository;
 use App\Repositories\NotificationRepository;
@@ -31,6 +35,7 @@ use App\Security\Csrf;
 use App\Security\NativeSession;
 use App\Security\RateLimiter;
 use App\Security\SessionInterface;
+use App\Security\SignedToken;
 use App\Services\AdminService;
 use App\Services\AuthService;
 use App\Services\BookingCancellationService;
@@ -53,6 +58,7 @@ final class Application
     private Router $router;
     private RateLimiter $rateLimiter;
     private ModuleBridge $bridge;
+    private MailerInterface $mailer;
     private string $baseUrl;
 
     private AuthService $authServiceRef;
@@ -113,8 +119,25 @@ final class Application
             $bookingGateway = new StubBookingGateway($stubStore);
         }
 
-        $notificationService = new NotificationService($notificationRepo, $userRepo, $this->translator);
-        $authService = new AuthService($userRepo, $this->session, $this->rateLimiter, $notificationService, $this->translator);
+        $this->mailer = $this->createMailer();
+        $appUrl = rtrim((string) $this->config->get('app.url', ''), '/');
+        $notificationService = new NotificationService(
+            $notificationRepo,
+            $userRepo,
+            $this->translator,
+            (bool) $this->config->get('mail.notifications', true) ? $this->mailer : null,
+            $appUrl
+        );
+        $authService = new AuthService(
+            $userRepo,
+            $this->session,
+            $this->rateLimiter,
+            $notificationService,
+            $this->translator,
+            $this->mailer,
+            new SignedToken($this->resolveAppKey()),
+            $appUrl
+        );
         $cancellationService = new BookingCancellationService(
             $bookingGateway,
             $venueGateway,
@@ -251,6 +274,11 @@ final class Application
         return $this->bridge;
     }
 
+    public function mailer(): MailerInterface
+    {
+        return $this->mailer;
+    }
+
     public function pdo(): PDO
     {
         return $this->pdo;
@@ -294,6 +322,58 @@ final class Application
         if (is_string($cookieLang) && in_array($cookieLang, Translator::SUPPORTED, true)) {
             $this->translator->setLocale($cookieLang);
         }
+    }
+
+    private function createMailer(): MailerInterface
+    {
+        $driver = (string) $this->config->get('mail.driver', 'log');
+
+        return match ($driver) {
+            'mail' => new NativeMailer(
+                (string) $this->config->get('mail.from_address', 'no-reply@toizal.kg'),
+                (string) $this->config->get('mail.from_name', 'ТойЗал')
+            ),
+            'null', 'array' => new ArrayMailer(),
+            default => new LogMailer($this->absolutePath((string) $this->config->get('mail.log_path', 'storage/mail.log'))),
+        };
+    }
+
+    /**
+     * Секрет для подписи ссылок в письмах: APP_KEY из .env, иначе ключ, один раз созданный в storage/app.key.
+     */
+    private function resolveAppKey(): string
+    {
+        $configured = trim((string) $this->config->get('app.key', ''));
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        $keyFile = $this->basePath . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'app.key';
+        if (is_file($keyFile)) {
+            $stored = trim((string) file_get_contents($keyFile));
+            if (strlen($stored) >= 32) {
+                return $stored;
+            }
+        }
+
+        $key = bin2hex(random_bytes(32));
+        $dir = dirname($keyFile);
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        @file_put_contents($keyFile, $key, LOCK_EX);
+        @chmod($keyFile, 0600);
+
+        return $key;
+    }
+
+    private function absolutePath(string $path): string
+    {
+        if (str_starts_with($path, '/') || preg_match('~^[A-Za-z]:[\\\\/]~', $path) === 1) {
+            return $path;
+        }
+
+        return $this->basePath . DIRECTORY_SEPARATOR . ltrim($path, '/\\');
     }
 
     private function detectBaseUrl(string $configured): string
@@ -403,6 +483,12 @@ final class Application
         $this->router->get('/auth/register.php', [$auth, 'showRegister'], ['guest']);
         $this->router->post('/auth/register.php', [$auth, 'register'], ['guest']);
         $this->router->post('/auth/logout.php', [$auth, 'logout'], ['auth']);
+        $this->router->get('/auth/forgot.php', [$auth, 'showForgot'], ['guest']);
+        $this->router->post('/auth/forgot.php', [$auth, 'forgot'], ['guest']);
+        $this->router->get('/auth/reset.php', [$auth, 'showReset'], ['guest']);
+        $this->router->post('/auth/reset.php', [$auth, 'reset'], ['guest']);
+        $this->router->get('/auth/verify.php', [$auth, 'verify']);
+        $this->router->post('/auth/verify.php', [$auth, 'resendVerification'], ['auth']);
 
         // Client Profile, Settings, Bookings & Notifications
         $this->router->get('/client/profile.php', [$cabinet, 'dashboard'], ['auth']);

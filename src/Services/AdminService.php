@@ -301,7 +301,10 @@ final class AdminService
             'user_agent' => $ua,
         ]);
 
-        if ($newStatus === 'active') {
+        if ($newStatus === 'blocked') {
+            // Войти пользователь уже не сможет, поэтому важна копия на почту (если email подтверждён)
+            $this->notifications->notifyAccountBlocked($targetUserId, $cleanReason);
+        } else {
             $this->notifications->notifyAccountChange(
                 $targetUserId,
                 'Аккаунт разблокирован',
