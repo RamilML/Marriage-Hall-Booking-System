@@ -337,4 +337,11 @@ return [
     'booking.dep_notify_client_msg' => 'Депозит :amount сом по бронированию #:id в «:venue» принят. Номер транзакции: :ref.',
     'booking.dep_notify_owner_title' => 'Получен депозит по брони #:id',
     'booking.dep_notify_owner_msg' => 'Клиент внёс депозит :amount сом по бронированию #:id в вашем заведении «:venue».',
+    'booking.dec_err_forbidden' => 'Вы можете управлять только заявками на собственные залы.',
+    'booking.dec_err_status' => 'Заявка уже обработана или отменена.',
+    'booking.dec_err_past' => 'Дата мероприятия уже прошла, подтвердить заявку нельзя.',
+    'booking.dec_err_taken' => 'Эта дата уже занята другой бронью.',
+    'booking.dec_err_reason' => 'Укажите причину отказа (от 5 до 500 символов).',
+    'booking.dec_confirmed_ok' => 'Заявка #:id подтверждена. Клиент получил уведомление.',
+    'booking.dec_rejected_ok' => 'Заявка #:id отклонена. Клиент получил уведомление.',
 ];
