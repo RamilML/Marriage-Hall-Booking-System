@@ -34,7 +34,7 @@
 <div class="grid grid-2">
     <section class="card">
         <div class="page-header mb-2">
-            <h2 class="card-title" style="margin:0;"><?= $e($t('cabinet.recent_bookings')) ?></h2>
+            <h2 class="card-title m-0"><?= $e($t('cabinet.recent_bookings')) ?></h2>
             <a href="<?= $e($url('/booking/my_bookings.php')) ?>"><?= $e($t('cabinet.all_bookings')) ?></a>
         </div>
         <?php if (empty($recentBookings)): ?>
@@ -43,10 +43,10 @@
             <div class="stack-sm">
                 <?php foreach ($recentBookings as $b): ?>
                     <?php $st = (string) ($b['status'] ?? 'pending'); ?>
-                    <div class="row-actions" style="justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+                    <div class="row-actions row-between list-row">
                         <div>
                             <a href="<?= $e($url('/booking/my_bookings.php?id=' . (int) $b['id'])) ?>"><strong>#<?= (int) $b['id'] ?> — <?= $e($localized($b, 'venue_name')) ?></strong></a>
-                            <div class="text-muted" style="font-size:0.86rem;"><?= $e($b['hall_name'] ?? '') ?> • <?= $e($b['event_date'] ?? '') ?></div>
+                            <div class="text-muted text-sm"><?= $e($b['hall_name'] ?? '') ?> • <?= $e($b['event_date'] ?? '') ?></div>
                         </div>
                         <span class="badge badge-<?= $e($st) ?>"><?= $e($t('status.' . $st)) ?></span>
                     </div>
@@ -57,7 +57,7 @@
 
     <section class="card">
         <div class="page-header mb-2">
-            <h2 class="card-title" style="margin:0;"><?= $e($t('cabinet.recent_notifications')) ?></h2>
+            <h2 class="card-title m-0"><?= $e($t('cabinet.recent_notifications')) ?></h2>
             <a href="<?= $e($url('/client/notifications.php')) ?>"><?= $e($t('cabinet.all_notifications')) ?></a>
         </div>
         <?php if (empty($recentNotifications)): ?>
@@ -65,12 +65,12 @@
         <?php else: ?>
             <div class="stack-sm">
                 <?php foreach ($recentNotifications as $n): ?>
-                    <div style="border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+                    <div class="list-row">
                         <strong><?= $e($n['title'] ?? '') ?></strong>
                         <?php if ((int) ($n['is_read'] ?? 0) === 0): ?>
                             <span class="badge badge-pending"><?= $e($t('notif.badge_new')) ?></span>
                         <?php endif; ?>
-                        <div class="text-muted" style="font-size:0.86rem;"><?= $e($n['created_at'] ?? '') ?></div>
+                        <div class="text-muted text-sm"><?= $e($n['created_at'] ?? '') ?></div>
                     </div>
                 <?php endforeach; ?>
             </div>

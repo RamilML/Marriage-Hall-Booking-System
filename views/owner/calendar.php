@@ -36,7 +36,7 @@ $link = static fn(string $m): string => $url('/owner/calendar.php?venue_id=' . $
         <?php if ($cal['prev'] !== null): ?>
             <a class="btn btn-secondary btn-sm" href="<?= $e($link($cal['prev'])) ?>">←</a>
         <?php else: ?><span></span><?php endif; ?>
-        <h2 class="card-title" style="margin:0;"><?= $e($localized($venue, 'name')) ?> — <?= $e($monthLabel) ?></h2>
+        <h2 class="card-title m-0"><?= $e($localized($venue, 'name')) ?> — <?= $e($monthLabel) ?></h2>
         <?php if ($cal['next'] !== null): ?>
             <a class="btn btn-secondary btn-sm" href="<?= $e($link($cal['next'])) ?>">→</a>
         <?php else: ?><span></span><?php endif; ?>

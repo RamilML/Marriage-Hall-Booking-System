@@ -40,7 +40,7 @@
                 <div class="page-header mb-2">
                     <div>
                         <strong>#<?= $rid ?> • <?= $e($rev['author_name'] ?? '') ?></strong> (<?= $e($rev['author_email'] ?? '') ?>)
-                        <div class="text-muted" style="font-size:0.87rem;"><?= $e($t('bookings.venue_label')) ?>: <?= $e($vName) ?> • #<?= (int) ($rev['booking_id'] ?? 0) ?></div>
+                        <div class="text-muted text-sm"><?= $e($t('bookings.venue_label')) ?>: <?= $e($vName) ?> • #<?= (int) ($rev['booking_id'] ?? 0) ?></div>
                     </div>
                     <div class="row-actions">
                         <span class="stars"><?= str_repeat('★', (int) $rev['rating']) ?></span>
@@ -48,7 +48,7 @@
                     </div>
                 </div>
                 <?php if (!empty($rev['title'])): ?>
-                    <div style="font-weight:600;"><?= $e($rev['title']) ?></div>
+                    <div class="fw-600"><?= $e($rev['title']) ?></div>
                 <?php endif; ?>
                 <p><?= nl2br($e($rev['comment'] ?? '')) ?></p>
                 <div class="row-actions">
@@ -65,7 +65,7 @@
                             <?= $csrfField ?>
                             <input type="hidden" name="review_id" value="<?= $rid ?>">
                             <input type="hidden" name="action" value="hide">
-                            <input class="form-control" style="width:220px;" type="text" name="note" placeholder="<?= $e($t('admin.reviews_hide_reason')) ?>">
+                            <input class="form-control input-inline" type="text" name="note" placeholder="<?= $e($t('admin.reviews_hide_reason')) ?>">
                             <button type="submit" class="btn btn-secondary btn-sm"><?= $e($t('admin.reviews_hide')) ?></button>
                         </form>
                     <?php endif; ?>

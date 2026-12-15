@@ -1,4 +1,4 @@
-<div class="card" style="max-width: 560px; margin: 24px auto;">
+<div class="card error-card">
     <h1 class="page-title"><?= $e($t('error.title', ['status' => (int) ($status ?? 500)])) ?></h1>
     <p class="mt-2"><?= $e($message ?? $t('error.server')) ?></p>
     <div class="row-actions mt-3">

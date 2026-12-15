@@ -1,4 +1,4 @@
-<div class="card" style="max-width: 480px; margin: 0 auto;">
+<div class="card auth-card">
     <h1 class="page-title"><?= $e($t('forgot.title')) ?></h1>
     <p class="subtitle mb-3"><?= $e($t('forgot.subtitle')) ?></p>
 

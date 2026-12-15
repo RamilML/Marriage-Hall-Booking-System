@@ -62,7 +62,7 @@ $st = (string) ($booking['status'] ?? 'pending');
         <?php endif; ?>
 
         <?php if (!empty($reviewEligibility['allowed'])): ?>
-            <hr style="border:0;border-top:1px solid var(--border);margin:18px 0;">
+            <hr class="tz-hr">
             <h3 class="card-title"><?= $e($t('bookings.rate_completed_title')) ?></h3>
             <p class="text-muted mb-2"><?= $e($t('bookings.rate_completed_desc')) ?></p>
             <a class="btn btn-primary" href="<?= $e($url('/client/reviews.php?venue_id=' . (int) ($booking['venue_id'] ?? 0) . '#review-form')) ?>"><?= $e($t('bookings.leave_review')) ?></a>

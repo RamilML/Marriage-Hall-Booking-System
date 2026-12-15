@@ -17,9 +17,9 @@ $currentUserId = (int) ($user['id'] ?? 0);
     <section class="card">
         <h2 class="card-title"><?= $e($t('reviews.summary_title')) ?></h2>
         <div class="row-actions mb-3">
-            <span style="font-size:2.2rem;font-weight:700;"><?= number_format($average, 1) ?></span>
+            <span class="rating-big"><?= number_format($average, 1) ?></span>
             <div>
-                <div class="stars" style="font-size:1.2rem;">★ <?= number_format($average, 2) ?> / 5</div>
+                <div class="stars stars-lg">★ <?= number_format($average, 2) ?> / 5</div>
                 <div class="text-muted"><?= $e($t('reviews.based_on', ['count' => $totalReviews])) ?></div>
             </div>
         </div>
@@ -29,11 +29,11 @@ $currentUserId = (int) ($user['id'] ?? 0);
             $pct = $totalReviews > 0 ? round(($cnt / $totalReviews) * 100) : 0;
             ?>
             <div class="rating-bar-row">
-                <span style="width:42px;"><?= $star ?> ★</span>
+                <span class="rating-bar-label"><?= $star ?> ★</span>
                 <div class="rating-bar-track">
-                    <div class="rating-bar-fill" style="width: <?= $pct ?>%;"></div>
+                    <div class="rating-bar-fill pct-<?= (int) (round($pct / 5) * 5) ?>"></div>
                 </div>
-                <span style="width:36px;text-align:right;"><?= $cnt ?></span>
+                <span class="rating-bar-count"><?= $cnt ?></span>
             </div>
         <?php endfor; ?>
     </section>
@@ -101,12 +101,12 @@ $currentUserId = (int) ($user['id'] ?? 0);
                 <div class="page-header mb-2">
                     <div>
                         <strong><?= $e($rev['author_name'] ?? '') ?></strong>
-                        <span class="text-muted" style="font-size:0.85rem;"> • <?= $e($rev['created_at'] ?? '') ?></span>
+                        <span class="text-muted text-sm"> • <?= $e($rev['created_at'] ?? '') ?></span>
                     </div>
                     <span class="stars"><?= str_repeat('★', (int) $rev['rating']) ?><?= str_repeat('☆', 5 - (int) $rev['rating']) ?></span>
                 </div>
                 <?php if (!empty($rev['title'])): ?>
-                    <div style="font-weight:600;margin-bottom:4px;"><?= $e($rev['title']) ?></div>
+                    <div class="fw-600 mb-1"><?= $e($rev['title']) ?></div>
                 <?php endif; ?>
                 <p><?= nl2br($e($rev['comment'] ?? '')) ?></p>
 
