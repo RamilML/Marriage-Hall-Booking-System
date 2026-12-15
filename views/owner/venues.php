@@ -33,15 +33,15 @@
                 <div class="owner-venue-body">
                     <div class="page-header mb-2">
                         <div>
-                            <h2 class="card-title" style="margin:0;">#<?= $vid ?> — <?= $e($localized($v, 'name')) ?></h2>
-                            <div class="text-muted" style="font-size:0.9rem;">
+                            <h2 class="card-title m-0">#<?= $vid ?> — <?= $e($localized($v, 'name')) ?></h2>
+                            <div class="text-muted text-sm">
                                 <?= $e($v['city'] ?? '') ?><?= !empty($v['district']) ? ', ' . $e($v['district']) : '' ?>, <?= $e($v['address'] ?? '') ?>
                             </div>
                         </div>
                         <span class="badge badge-<?= $e($st) ?>"><?= $e($t('status.' . $st)) ?></span>
                     </div>
 
-                    <p class="text-muted" style="font-size:0.9rem;">
+                    <p class="text-muted text-sm">
                         <?= $e($t('home.capacity')) ?>: <?= (int) $v['capacity_min'] ?>–<?= (int) $v['capacity_max'] ?> ·
                         <?= $e($t('booking.price_line', ['price' => number_format((float) $v['price_per_person'], 0, '.', ' ')])) ?> ·
                         <?= $e($t('owner.deposit')) ?>: <?= number_format((float) ($v['deposit_amount'] ?? 0), 0, '.', ' ') ?> <?= $e($t('common.currency')) ?> ·

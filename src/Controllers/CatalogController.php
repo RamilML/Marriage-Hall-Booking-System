@@ -10,6 +10,7 @@ use App\Core\Response;
 use App\Core\Translator;
 use App\Core\View;
 use App\Repositories\VenueCatalogRepository;
+use DateTimeImmutable;
 
 final class CatalogController
 {
@@ -145,6 +146,18 @@ final class CatalogController
             'category_id' => (int) ($request->query('category_id') ?? 0),
             'deposit' => trim((string) ($request->query('deposit') ?? '')),
             'verified' => !empty($request->query('verified')) ? 1 : 0,
+            'date' => $this->validEventDate((string) ($request->query('date') ?? '')),
         ];
+    }
+
+    /** Дата мероприятия из фильтра: только ГГГГ-ММ-ДД, реальная и не в прошлом, иначе пусто. */
+    private function validEventDate(string $value): string
+    {
+        $value = trim($value);
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        if ($date === false || $date->format('Y-m-d') !== $value) {
+            return '';
+        }
+        return $date < new DateTimeImmutable('today') ? '' : $value;
     }
 }

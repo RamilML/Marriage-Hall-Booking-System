@@ -61,8 +61,8 @@ $tabs = [
             <article class="card">
                 <div class="page-header mb-2">
                     <div>
-                        <h2 class="card-title" style="margin:0;">#<?= $bid ?> — <?= $e($localized($b, 'venue_name')) ?></h2>
-                        <div class="text-muted" style="font-size:0.9rem;">
+                        <h2 class="card-title m-0">#<?= $bid ?> — <?= $e($localized($b, 'venue_name')) ?></h2>
+                        <div class="text-muted text-sm">
                             <?= $e(substr((string) $b['event_date'], 0, 16)) ?> ·
                             <?= (int) $b['guests_count'] ?> <?= $e($t('common.guests_short')) ?> ·
                             <?= number_format((float) $b['total_price'], 0, '.', ' ') ?> <?= $e($t('common.currency')) ?>

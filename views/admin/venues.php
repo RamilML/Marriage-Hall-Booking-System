@@ -35,8 +35,8 @@
             <article class="card">
                 <div class="page-header mb-2">
                     <div>
-                        <h2 class="card-title" style="margin:0;">#<?= $vid ?> — <?= $e($localized($v, 'name')) ?></h2>
-                        <div class="text-muted" style="font-size:0.9rem;">
+                        <h2 class="card-title m-0">#<?= $vid ?> — <?= $e($localized($v, 'name')) ?></h2>
+                        <div class="text-muted text-sm">
                             <?= $e($v['city'] ?? '') ?>, <?= $e($v['district'] ?? '') ?>, <?= $e($v['address'] ?? '') ?> • <?= $e($t('home.capacity')) ?>: <?= (int) ($v['capacity_min'] ?? 0) ?>–<?= (int) ($v['capacity_max'] ?? 0) ?>
                         </div>
                     </div>
@@ -44,7 +44,7 @@
                 </div>
 
                 <p><?= $e($localized($v, 'description')) ?></p>
-                <div class="text-muted mb-2" style="font-size:0.87rem;">
+                <div class="text-muted mb-2 text-sm">
                     <?= $e($t('admin.venues_owner')) ?>: <?= $e($owner['full_name'] ?? ('ID #' . (int) ($v['owner_id'] ?? 0))) ?>
                     <?php if (!empty($owner['email'])): ?>
                         (<?= $e($owner['email']) ?>)
@@ -80,7 +80,7 @@
                         <?= $csrfField ?>
                         <input type="hidden" name="venue_id" value="<?= $vid ?>">
                         <input type="hidden" name="decision" value="reject">
-                        <input class="form-control" style="width:280px;" type="text" name="reason" placeholder="<?= $e($t('admin.venues_reject_placeholder')) ?>" required minlength="5">
+                        <input class="form-control input-inline-wide" type="text" name="reason" placeholder="<?= $e($t('admin.venues_reject_placeholder')) ?>" required minlength="5">
                         <button type="submit" class="btn btn-danger btn-sm"><?= $e($t('admin.venues_reject')) ?></button>
                     </form>
                 </div>

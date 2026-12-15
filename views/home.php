@@ -1,204 +1,167 @@
 <?php
+require_once dirname(__DIR__) . '/includes/icons.php';
+
 $lang = $currentLang ?? 'ru';
-
-$fallbackPhotos = [
-    $url('/assets/images/venue_1.jpg'),
-    $url('/assets/images/venue_2.jpg'),
-    $url('/assets/images/venue_3.jpg'),
-    $url('/assets/images/venue_4.jpg'),
-    $url('/assets/images/venue_5.jpg'),
-];
-
 $geoData = $geography ?? [];
-$regionList = $regions ?? array_keys($geoData);
 $cityList = $cities ?? ($locations ?? []);
-$districtList = $districts ?? [];
+$today = (new DateTimeImmutable('today'))->format('Y-m-d');
+
+// Запасные фото для залов без загруженных снимков (по кругу, чтобы карточки не повторялись подряд)
+$fallbackPhotos = [5, 4, 8, 2, 9, 14, 13, 10];
 
 $occasions = [
-    ['icon' => '💍', 'ru' => 'Свадьба', 'kg' => 'Үйлөнүү той'],
-    ['icon' => '🌸', 'ru' => 'Кыз узатуу', 'kg' => 'Кыз узатуу'],
-    ['icon' => '👶', 'ru' => 'Бешик той', 'kg' => 'Бешик той'],
-    ['icon' => '🎀', 'ru' => 'Тушоо кесүү', 'kg' => 'Тушоо кесүү'],
-    ['icon' => '🎂', 'ru' => 'Юбилей', 'kg' => 'Юбилей'],
-    ['icon' => '🥂', 'ru' => 'Корпоратив', 'kg' => 'Корпоратив'],
+    ['icon' => 'wedding', 'key' => 'home.occ_wedding'],
+    ['icon' => 'kyz_uzatuu', 'key' => 'home.occ_kyz_uzatuu'],
+    ['icon' => 'beshik', 'key' => 'home.occ_beshik'],
+    ['icon' => 'tushoo', 'key' => 'home.occ_tushoo'],
+    ['icon' => 'sunnot', 'key' => 'home.occ_sunnot'],
+    ['icon' => 'jubilee', 'key' => 'home.occ_jubilee'],
+    ['icon' => 'other', 'key' => 'home.occ_other'],
 ];
+
+$guestOptions = [
+    0 => $t('home.search_guests_any'),
+    100 => $t('catalog.capacity_100'),
+    200 => $t('catalog.capacity_200'),
+    300 => $t('catalog.capacity_300'),
+    500 => $t('catalog.capacity_500'),
+];
+
+// «1 отзыв / 2 отзыва / 5 отзывов» (в кыргызском форма одна)
+$reviewsLabel = static function (int $n) use ($t): string {
+    $mod10 = $n % 10;
+    $mod100 = $n % 100;
+    if ($mod10 === 1 && $mod100 !== 11) {
+        $key = 'home.reviews_one';
+    } elseif ($mod10 >= 2 && $mod10 <= 4 && ($mod100 < 12 || $mod100 > 14)) {
+        $key = 'home.reviews_few';
+    } else {
+        $key = 'home.reviews_many';
+    }
+    return $t($key, ['count' => $n]);
+};
+
+$popular = array_slice($venues ?? [], 0, 6);
 ?>
 
-<!-- 1. Заголовок и редакционный блок о сайте -->
-<section style="max-width: 860px; margin: 0.5rem auto 1.75rem; padding: 0 0.5rem;">
-    <span style="display: inline-block; background: #fdf2f2; color: #7f1d22; border: 1px solid #eed6d4; padding: 0.3rem 0.9rem; border-radius: 999px; font-size: 0.84rem; font-weight: 600; margin-bottom: 0.85rem;">
-        ✨ <?= $lang === 'kg' ? 'ТойЗал — Кыргызстандагы банкеттик залдардын каталогу' : 'ТойЗал — каталог лучших банкетных залов Кыргызстана' ?>
-    </span>
+<!-- Баннер с поиском -->
+<section class="home-hero home-bleed">
+    <span class="home-hero-photo" aria-hidden="true"></span>
+    <span class="home-hero-mountains" aria-hidden="true"></span>
+    <span class="home-hero-ornament" aria-hidden="true"></span>
+    <div class="home-hero-inner">
+        <h1 class="home-hero-title"><?= $e($t('home.hero_title')) ?></h1>
+        <p class="home-hero-subtitle"><?= $e($t('home.hero_subtitle')) ?></p>
+        <div class="tz-divider" aria-hidden="true"><?= tz_icon('logo', 'tz-divider-mark') ?></div>
 
-    <h1 style="color: #2b181a; font-size: clamp(1.85rem, 3.8vw, 2.65rem); font-weight: 800; line-height: 1.18; margin: 0 0 0.9rem;">
-        <?= $e($t('hero.title')) ?>
-    </h1>
+        <form class="home-search" method="get" action="<?= $e($url('/client/venues.php')) ?>" aria-label="<?= $e($t('home.search_aria')) ?>">
+            <label class="home-search-field">
+                <?= tz_icon('calendar', 'home-search-icon') ?>
+                <span class="home-search-text">
+                    <span class="home-search-label"><?= $e($t('home.search_date')) ?></span>
+                    <input type="date" name="date" min="<?= $e($today) ?>">
+                </span>
+            </label>
 
-    <h2 style="color: #7f1d22; font-size: 1.3rem; font-weight: 700; margin: 0 0 0.85rem;">
-        <?= $lang === 'kg' ? 'Банкеттик залды тандоо — жаңы стандарт' : 'Выбор банкетного зала — новый стандарт' ?>
-    </h2>
+            <label class="home-search-field">
+                <?= tz_icon('guests', 'home-search-icon') ?>
+                <span class="home-search-text">
+                    <span class="home-search-label"><?= $e($t('home.search_guests')) ?></span>
+                    <select name="capacity">
+                        <?php foreach ($guestOptions as $value => $label): ?>
+                            <option value="<?= (int) $value ?>"><?= $e($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </span>
+            </label>
 
-    <p style="color: #2c2526; font-size: 1.02rem; line-height: 1.7; margin: 0 0 1rem;">
-        <?php if ($lang === 'kg'): ?>
-            Салтанаттуу иш-чараны уюштуруу эң маанилүү кадамдан — ылайыктуу залды тандоодон башталат. Үйлөнүү той, кыз узатуу, бешик той же юбилей өткөрүүнү пландап жатасызбы — <strong>«ТойЗал»</strong> платформасы бүткүл Кыргызстан боюнча мыкты ресторандарды жана тойканаларды бир жерге чогултту. Биздин каталогдо <strong>ар бир залдын так сыйымдуулугу, бир конокко болгон баасы, депозит шарттары жана чыныгы сүрөттөрү</strong> ачык көрсөтүлгөн.
-        <?php else: ?>
-            Подготовка к важному торжеству начинается с главного выбора — идеального банкетного зала. Планируете ли вы пышную свадьбу, душевный кыз узатуу, бешик той или семейный юбилей, платформа <strong>«ТойЗал»</strong> объединяет лучшие рестораны и тойканы по всему Кыргызстану. В нашем каталоге собраны <strong>проверенные площадки с реальными фото, точной вместимостью и прозрачной стоимостью меню</strong>, которые помогают контролировать каждую деталь праздника.
-        <?php endif; ?>
-    </p>
+            <label class="home-search-field">
+                <?= tz_icon('pin', 'home-search-icon') ?>
+                <span class="home-search-text">
+                    <span class="home-search-label"><?= $e($t('home.search_city')) ?></span>
+                    <select name="city">
+                        <option value=""><?= $e($t('home.search_city_any')) ?></option>
+                        <?php if ($geoData !== []): ?>
+                            <?php foreach ($geoData as $regionName => $regionData): ?>
+                                <optgroup label="<?= $e($regionName) ?>">
+                                    <?php foreach (($regionData['cities'] ?? []) as $cityItem): ?>
+                                        <option value="<?= $e($cityItem) ?>"><?= $e($cityItem) ?></option>
+                                    <?php endforeach; ?>
+                                </optgroup>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <?php foreach ($cityList as $cityItem): ?>
+                                <option value="<?= $e($cityItem) ?>"><?= $e($cityItem) ?></option>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </select>
+                </span>
+            </label>
 
-    <p style="color: #2c2526; font-size: 1.02rem; line-height: 1.7; margin: 0 0 1.25rem;">
-        <?php if ($lang === 'kg'): ?>
-            По нашему опыту, зал издөө көп убакытты жана телефон чалууларды талап кылат. Ошондуктан биз <strong>облус, шаар, район жана коноктордун саны боюнча акылдуу чыпкаларды</strong> түздүк: сиз бир нече секунданын ичинде бюджетиңизге туура келген залдарды салыштырып, бош күндү онлайн брондой аласыз.
-        <?php else: ?>
-            По нашему опыту, поиск подходящего зала часто отнимает недели на поездки и звонки администраторам. Именно поэтому мы создали <strong>удобный подбор по областям, городам и районам Кыргызстана</strong>: чтобы вы могли за пару минут сравнить залы по бюджету и количеству гостей, проверить свободные даты в календаре и оформить онлайн-бронь без лишних хлопот.
-        <?php endif; ?>
-    </p>
-
-    <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
-        <a href="<?= $e($url('/client/venues.php')) ?>" class="btn btn-primary" style="padding: 0.75rem 1.5rem; font-weight: 700; border-radius: 12px;">
-            <?= $e($t('catalog.view_all_btn')) ?>
-        </a>
-        <a href="#quick-search" class="btn btn-secondary" style="padding: 0.75rem 1.35rem; font-weight: 600; border-radius: 12px;">
-            🔍 <?= $lang === 'kg' ? 'Зал тандоо' : 'Подобрать зал' ?>
-        </a>
-    </div>
-</section>
-
-<!-- 3. Блок поиска под фотографией -->
-<section id="quick-search" class="tz-section" style="padding-top: 0; padding-bottom: 1rem;">
-    <div style="background: #fdf8f7; border: 1px solid #ead8d5; border-radius: 20px; padding: 1.5rem;">
-        <div style="color: #5b1216; font-weight: 700; font-size: 1.1rem; margin-bottom: 0.9rem;">
-            📍 <?= $lang === 'kg' ? 'Облус, шаар жана район боюнча тез издөө' : 'Быстрый подбор зала по области, городу и району' ?>
-        </div>
-
-        <form class="tz-search-bar" method="get" action="<?= $e($url('/client/venues.php')) ?>" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem; background: #fff; padding: 0.85rem; border-radius: 14px; box-shadow: 0 4px 16px rgba(127, 29, 34, 0.06);">
-            <div class="tz-search-field">
-                <label for="hero-region"><?= $lang === 'kg' ? 'Облус' : 'Область' ?></label>
-                <select id="hero-region" name="region">
-                    <option value=""><?= $lang === 'kg' ? 'Бардык облустар' : 'Все области' ?></option>
-                    <?php foreach ($regionList as $regItem): ?>
-                        <option value="<?= $e($regItem) ?>"><?= $e($regItem) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-
-            <div class="tz-search-field">
-                <label for="hero-city"><?= $lang === 'kg' ? 'Шаар' : 'Город' ?></label>
-                <select id="hero-city" name="city">
-                    <option value=""><?= $lang === 'kg' ? 'Бардык шаарлар' : 'Все города' ?></option>
-                    <?php foreach ($cityList as $cityItem): ?>
-                        <option value="<?= $e($cityItem) ?>"><?= $e($cityItem) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-
-            <div class="tz-search-field">
-                <label for="hero-district"><?= $lang === 'kg' ? 'Район' : 'Район' ?></label>
-                <select id="hero-district" name="district">
-                    <option value=""><?= $lang === 'kg' ? 'Бардык райондор' : 'Все районы' ?></option>
-                    <?php foreach ($districtList as $distItem): ?>
-                        <option value="<?= $e($distItem) ?>"><?= $e($distItem) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-
-            <div class="tz-search-field">
-                <label for="hero-cap"><?= $e($t('catalog.capacity_label')) ?></label>
-                <select id="hero-cap" name="capacity">
-                    <option value="0"><?= $e($t('catalog.capacity_any')) ?></option>
-                    <option value="100"><?= $e($t('catalog.capacity_100')) ?></option>
-                    <option value="200"><?= $e($t('catalog.capacity_200')) ?></option>
-                    <option value="300"><?= $e($t('catalog.capacity_300')) ?></option>
-                    <option value="500"><?= $e($t('catalog.capacity_500')) ?></option>
-                </select>
-            </div>
-
-            <button type="submit" class="btn btn-primary tz-search-btn" style="min-height: 48px; font-weight: 700;"><?= $e($t('hero.cta')) ?></button>
+            <button type="submit" class="home-search-btn">
+                <?= tz_icon('search') ?>
+                <span><?= $e($t('home.search_btn')) ?></span>
+            </button>
         </form>
     </div>
 </section>
 
-<section class="tz-section">
-    <div class="tz-section-head">
-        <div>
-            <h2 class="tz-section-title"><?= $lang === 'kg' ? 'Ар кандай салтанат үчүн' : 'Для любого торжества' ?></h2>
-            <p class="tz-section-sub"><?= $lang === 'kg' ? 'Иш-чараңыздын түрүн тандап, ылайыктуу залды көрүңүз' : 'Выберите формат мероприятия и перейдите к подходящим залам' ?></p>
-        </div>
-    </div>
-
-    <div class="tz-occasion-grid">
+<!-- Для любого торжества -->
+<section class="home-section">
+    <h2 class="home-heading home-heading-center"><span><?= $e($t('home.occasions_title')) ?></span></h2>
+    <div class="home-occasions">
         <?php foreach ($occasions as $occ): ?>
-            <a class="tz-occasion-card" href="<?= $e($url('/client/venues.php')) ?>">
-                <span class="tz-occasion-icon"><?= $occ['icon'] ?></span>
-                <span class="tz-occasion-name"><?= $e($lang === 'kg' ? $occ['kg'] : $occ['ru']) ?></span>
+            <a class="home-occasion" href="<?= $e($url('/client/venues.php')) ?>">
+                <?= tz_icon($occ['icon'], 'home-occasion-icon') ?>
+                <span><?= $e($t($occ['key'])) ?></span>
             </a>
         <?php endforeach; ?>
     </div>
 </section>
 
-<section class="tz-section">
-    <div class="tz-section-head">
-        <div>
-            <h2 class="tz-section-title"><?= $e($t('home.approved_venues')) ?></h2>
-            <p class="tz-section-sub"><?= $e($t('home.approved_subtitle')) ?></p>
-        </div>
-        <a class="btn btn-secondary" href="<?= $e($url('/client/venues.php')) ?>"><?= $e($t('catalog.view_all_btn')) ?></a>
+<!-- Популярные залы -->
+<section class="home-section">
+    <div class="home-heading-row">
+        <h2 class="home-heading home-heading-line"><span><?= $e($t('home.popular_title')) ?></span></h2>
+        <a class="home-more" href="<?= $e($url('/client/venues.php')) ?>"><?= $e($t('home.all_venues')) ?> <?= tz_icon('arrow') ?></a>
     </div>
 
-    <?php if (empty($venues)): ?>
-        <div class="card">
-            <p><?= $e($t('home.no_venues')) ?></p>
-        </div>
+    <?php if ($popular === []): ?>
+        <div class="card"><p><?= $e($t('home.no_venues')) ?></p></div>
     <?php else: ?>
-        <div class="tz-venues-grid">
-            <?php foreach ($venues as $idx => $v): ?>
+        <div class="home-venues">
+            <?php foreach ($popular as $idx => $v): ?>
                 <?php
-                $vName = ($lang === 'kg' && !empty($v['name_kg'])) ? $v['name_kg'] : $v['name_ru'];
-                $vCat = ($lang === 'kg' && !empty($v['category_name_kg'])) ? $v['category_name_kg'] : ($v['category_name_ru'] ?? '');
-                $isVerified = ($v['status'] ?? '') === 'approved';
-                $hasDeposit = (float) ($v['deposit_amount'] ?? 0) > 0;
-                $photoSrc = !empty($v['main_photo'])
-                    ? $url('/' . ltrim((string) $v['main_photo'], '/')) . '?v=16'
-                    : $fallbackPhotos[$idx % count($fallbackPhotos)];
+                $vid = (int) $v['id'];
+                $vName = $localized($v, 'name');
+                $detailUrl = $url('/client/venue_detail.php?id=' . $vid);
+                $mainPhoto = ltrim((string) ($v['main_photo'] ?? ''), '/');
+                $photoSrc = $mainPhoto !== '' && is_file(dirname(__DIR__) . '/' . $mainPhoto)
+                    ? $url('/' . $mainPhoto)
+                    : $url('/assets/images/venue_' . $fallbackPhotos[$idx % count($fallbackPhotos)] . '.jpg');
+                $reviewsCount = (int) ($v['reviews_count'] ?? 0);
+                $address = trim(implode(', ', array_filter([(string) ($v['city'] ?? ''), (string) ($v['address'] ?? '')])));
                 ?>
-                <article class="tz-venue-card">
-                    <div class="tz-venue-media">
+                <article class="home-venue">
+                    <a class="home-venue-photo" href="<?= $e($detailUrl) ?>" tabindex="-1">
                         <img src="<?= $e($photoSrc) ?>" alt="<?= $e($vName) ?>" loading="lazy">
-                        <div class="tz-venue-badges">
-                            <?php if ($isVerified): ?>
-                                <span class="tz-badge tz-badge-verified">✓ <?= $e($t('catalog.badge_verified')) ?></span>
-                            <?php endif; ?>
-                            <?php if (!$hasDeposit): ?>
-                                <span class="tz-badge tz-badge-deposit"><?= $e($t('catalog.badge_no_deposit')) ?></span>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-
-                    <div class="tz-venue-body">
-                        <div class="tz-venue-top-row">
-                            <span class="tz-venue-cat"><?= $e($vCat) ?></span>
-                            <?php if (!empty($v['avg_rating'])): ?>
-                                <span class="tz-venue-rating">⭐ <?= number_format((float) $v['avg_rating'], 1) ?> (<?= (int) $v['reviews_count'] ?>)</span>
+                    </a>
+                    <div class="home-venue-body">
+                        <h3 class="home-venue-name"><a href="<?= $e($detailUrl) ?>"><?= $e($vName) ?></a></h3>
+                        <div class="home-venue-rating">
+                            <?php if ($reviewsCount > 0 && !empty($v['avg_rating'])): ?>
+                                <?= tz_icon('star', 'home-star') ?>
+                                <span><?= number_format((float) $v['avg_rating'], 1) ?></span>
+                                <span class="home-venue-reviews">(<?= $e($reviewsLabel($reviewsCount)) ?>)</span>
+                            <?php else: ?>
+                                <span class="home-venue-reviews"><?= $e($t('home.no_reviews')) ?></span>
                             <?php endif; ?>
                         </div>
-
-                        <h3 class="tz-venue-title"><?= $e($vName) ?></h3>
-
-                        <div class="tz-venue-meta">
-                            <div>📍 <?= $e($v['city']) ?><?= !empty($v['district']) ? ', ' . $e($v['district']) : '' ?> — <?= $e($v['address']) ?></div>
-                            <div>👥 <?= $e($t('home.capacity')) ?>: <?= (int) $v['capacity_min'] ?>–<?= (int) $v['capacity_max'] ?> <?= $e($t('common.guests_short')) ?></div>
-                        </div>
-
-                        <div class="tz-venue-footer">
-                            <div>
-                                <span class="tz-venue-price-label"><?= $e($t('home.from_price')) ?></span>
-                                <span class="tz-venue-price-val"><?= number_format((float) $v['price_per_person'], 0, '.', ' ') ?> <?= $e($t('common.currency')) ?></span>
-                            </div>
-                            <div class="tz-venue-actions">
-                                <a class="btn btn-secondary btn-sm" href="<?= $e($url('/client/venue_detail.php?id=' . (int) $v['id'])) ?>"><?= $e($t('common.details')) ?></a>
-                                <a class="btn btn-primary btn-sm" href="<?= $e($url('/booking/calendar.php?venue_id=' . (int) $v['id'])) ?>"><?= $e($t('catalog.book_btn')) ?></a>
-                            </div>
-                        </div>
+                        <ul class="home-venue-meta">
+                            <li><?= tz_icon('guests') ?><?= $e($t('home.up_to_guests', ['count' => (int) ($v['capacity_max'] ?? 0)])) ?></li>
+                            <li><?= tz_icon('pin') ?><?= $e($address) ?></li>
+                        </ul>
+                        <a class="home-venue-btn" href="<?= $e($detailUrl) ?>"><?= $e($t('common.details')) ?> <?= tz_icon('arrow') ?></a>
                     </div>
                 </article>
             <?php endforeach; ?>
@@ -206,64 +169,32 @@ $occasions = [
     <?php endif; ?>
 </section>
 
-<section class="tz-cta-banner" style="background: linear-gradient(135deg, #6b161b 0%, #99242b 100%); border-radius: 20px; box-shadow: 0 14px 30px rgba(127, 29, 34, 0.18);">
-    <h2><?= $lang === 'kg' ? 'Майрамыңыз унутулгус болсун!' : 'Пусть ваш праздник станет незабываемым!' ?></h2>
-    <p><?= $lang === 'kg' ? 'Бардык текшерилген ресторандарды салыштырып, онлайн брондоңуз' : 'Сравните лучшие банкетные залы и забронируйте свободную дату онлайн' ?></p>
-    <a class="tz-cta-btn" href="<?= $e($url('/client/venues.php')) ?>"><?= $e($t('catalog.view_all_btn')) ?></a>
+<!-- О нас -->
+<section class="home-section home-about" id="about">
+    <div class="home-about-text">
+        <span class="home-eyebrow"><?= $e($t('home.about_eyebrow')) ?></span>
+        <h2 class="home-about-title"><?= $e($t('home.about_title')) ?></h2>
+        <p><?= $e($t('home.about_p1')) ?></p>
+        <p><?= $e($t('home.about_p2')) ?></p>
+    </div>
+    <ul class="home-features">
+        <li>
+            <?= tz_icon('pin', 'home-feature-icon') ?>
+            <div><strong><?= $e($t('home.feature_geo_title')) ?></strong><span><?= $e($t('home.feature_geo_text')) ?></span></div>
+        </li>
+        <li>
+            <?= tz_icon('calendar', 'home-feature-icon') ?>
+            <div><strong><?= $e($t('home.feature_booking_title')) ?></strong><span><?= $e($t('home.feature_booking_text')) ?></span></div>
+        </li>
+        <li>
+            <?= tz_icon('star', 'home-feature-icon') ?>
+            <div><strong><?= $e($t('home.feature_reviews_title')) ?></strong><span><?= $e($t('home.feature_reviews_text')) ?></span></div>
+        </li>
+    </ul>
 </section>
 
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const geo = <?= json_encode($geoData, JSON_UNESCAPED_UNICODE) ?>;
-    const regionSel = document.getElementById('hero-region');
-    const citySel = document.getElementById('hero-city');
-    const distSel = document.getElementById('hero-district');
-    if (!regionSel || !citySel || !distSel) return;
-
-    const allCities = <?= json_encode($cityList, JSON_UNESCAPED_UNICODE) ?>;
-    const allDistricts = <?= json_encode($districtList, JSON_UNESCAPED_UNICODE) ?>;
-    const allCitiesLabel = <?= json_encode($lang === 'kg' ? 'Бардык шаарлар' : 'Все города', JSON_UNESCAPED_UNICODE) ?>;
-    const allDistLabel = <?= json_encode($lang === 'kg' ? 'Бардык райондор' : 'Все районы', JSON_UNESCAPED_UNICODE) ?>;
-
-    function rebuildSelect(sel, items, placeholder, keepValue = '') {
-        sel.innerHTML = `<option value="">${placeholder}</option>` +
-            items.map(item => `<option value="${item}">${item}</option>`).join('');
-        if (keepValue && items.includes(keepValue)) {
-            sel.value = keepValue;
-        }
-    }
-
-    regionSel.addEventListener('change', () => {
-        const reg = regionSel.value;
-        if (!reg || !geo[reg]) {
-            rebuildSelect(citySel, allCities, allCitiesLabel);
-            rebuildSelect(distSel, allDistricts, allDistLabel);
-            return;
-        }
-        rebuildSelect(citySel, geo[reg].cities || [], allCitiesLabel);
-        rebuildSelect(distSel, geo[reg].districts || [], allDistLabel);
-    });
-
-    citySel.addEventListener('change', () => {
-        const reg = regionSel.value;
-        const city = citySel.value;
-        if (!city) {
-            if (reg && geo[reg]) {
-                rebuildSelect(distSel, geo[reg].districts || [], allDistLabel);
-            } else {
-                rebuildSelect(distSel, allDistricts, allDistLabel);
-            }
-            return;
-        }
-        for (const [rName, rObj] of Object.entries(geo)) {
-            if ((rObj.cities || []).includes(city)) {
-                regionSel.value = rName;
-                rebuildSelect(citySel, rObj.cities || [], allCitiesLabel, city);
-                const dList = (rObj.city_districts && rObj.city_districts[city]) ? rObj.city_districts[city] : (rObj.districts || []);
-                rebuildSelect(distSel, dList, allDistLabel);
-                break;
-            }
-        }
-    });
-});
-</script>
+<!-- Бордовая полоса с горами -->
+<section class="home-cta home-bleed">
+    <h2 class="home-cta-title"><?= $e($t('home.cta_title')) ?></h2>
+    <a class="home-cta-btn" href="<?= $e($url('/client/venues.php')) ?>"><?= $e($t('home.cta_btn')) ?> <?= tz_icon('arrow') ?></a>
+</section>
