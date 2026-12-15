@@ -1,4 +1,4 @@
-<div class="card" style="max-width: 540px; margin: 0 auto;">
+<div class="card auth-card auth-card-wide">
     <h1 class="page-title"><?= $e($t('auth.register_title')) ?></h1>
     <p class="subtitle mb-3"><?= $e($t('auth.register_subtitle')) ?></p>
 

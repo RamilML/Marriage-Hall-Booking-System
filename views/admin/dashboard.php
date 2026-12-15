@@ -11,17 +11,17 @@
     <div class="stat-card">
         <div class="stat-label"><?= $e($t('admin.stat_users')) ?></div>
         <div class="stat-value"><?= (int) ($stats['users']['total'] ?? 0) ?></div>
-        <div class="text-muted" style="font-size:0.84rem;"><?= (int) ($stats['users']['active'] ?? 0) ?> / <?= (int) ($stats['users']['blocked'] ?? 0) ?></div>
+        <div class="text-muted text-xs"><?= (int) ($stats['users']['active'] ?? 0) ?> / <?= (int) ($stats['users']['blocked'] ?? 0) ?></div>
     </div>
     <div class="stat-card">
         <div class="stat-label"><?= $e($t('admin.stat_venues_pending')) ?></div>
         <div class="stat-value"><?= (int) ($stats['venues']['pending'] ?? 0) ?></div>
-        <div class="text-muted" style="font-size:0.84rem;"><?= $e($t('admin.stat_venues_total')) ?>: <?= (int) ($stats['venues']['total'] ?? 0) ?></div>
+        <div class="text-muted text-xs"><?= $e($t('admin.stat_venues_total')) ?>: <?= (int) ($stats['venues']['total'] ?? 0) ?></div>
     </div>
     <div class="stat-card">
         <div class="stat-label"><?= $e($t('admin.stat_reviews')) ?></div>
         <div class="stat-value"><?= (int) ($stats['reviews']['published'] ?? 0) ?></div>
-        <div class="text-muted" style="font-size:0.84rem;"><?= $e($t('admin.stat_avg_rating')) ?>: ★ <?= number_format((float) ($stats['reviews']['average'] ?? 0), 2) ?></div>
+        <div class="text-muted text-xs"><?= $e($t('admin.stat_avg_rating')) ?>: ★ <?= number_format((float) ($stats['reviews']['average'] ?? 0), 2) ?></div>
     </div>
     <div class="stat-card">
         <div class="stat-label"><?= $e($t('admin.stat_notifications')) ?></div>
@@ -32,7 +32,7 @@
 <div class="grid grid-2">
     <section class="card">
         <div class="page-header mb-2">
-            <h2 class="card-title" style="margin:0;"><?= $e($t('admin.pending_venues')) ?></h2>
+            <h2 class="card-title m-0"><?= $e($t('admin.pending_venues')) ?></h2>
             <a href="<?= $e($url('/admin/venues.php?status=pending')) ?>"><?= $e($t('common.all')) ?> →</a>
         </div>
         <?php if (empty($stats['pending_venues'])): ?>
@@ -40,9 +40,9 @@
         <?php else: ?>
             <div class="stack-sm">
                 <?php foreach ($stats['pending_venues'] as $v): ?>
-                    <div style="border-bottom:1px solid var(--border); padding-bottom:10px;">
+                    <div class="list-row">
                         <strong><?= $e($localized($v, 'name')) ?></strong> (<?= $e($v['city'] ?? '') ?>)
-                        <div class="text-muted" style="font-size:0.85rem;"><?= $e($v['address'] ?? '') ?></div>
+                        <div class="text-muted text-sm"><?= $e($v['address'] ?? '') ?></div>
                         <div class="row-actions mt-2">
                             <form method="post" action="<?= $e($url('/admin/venues.php')) ?>" class="inline-form">
                                 <?= $csrfField ?>
@@ -60,7 +60,7 @@
 
     <section class="card">
         <div class="page-header mb-2">
-            <h2 class="card-title" style="margin:0;"><?= $e($t('admin.recent_logs')) ?></h2>
+            <h2 class="card-title m-0"><?= $e($t('admin.recent_logs')) ?></h2>
             <a href="<?= $e($url('/admin/logs.php')) ?>"><?= $e($t('common.all')) ?> →</a>
         </div>
         <?php if (empty($stats['recent_logs'])): ?>
@@ -68,10 +68,10 @@
         <?php else: ?>
             <div class="stack-sm">
                 <?php foreach ($stats['recent_logs'] as $log): ?>
-                    <div style="border-bottom:1px solid var(--border); padding-bottom:8px;">
+                    <div class="list-row">
                         <strong><?= $e($log['action'] ?? '') ?></strong>
                         <span class="text-muted">• <?= $e($log['target_type'] ?? '') ?> #<?= $e($log['target_id'] ?? '') ?></span>
-                        <div class="text-muted" style="font-size:0.84rem;">
+                        <div class="text-muted text-xs">
                             <?= $e($log['admin_name'] ?? '') ?> • <?= $e($log['created_at'] ?? '') ?>
                         </div>
                     </div>

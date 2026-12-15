@@ -86,7 +86,7 @@
                 <td>
                     <span class="badge badge-<?= $e($st) ?>"><?= $e($t('status.' . $st)) ?></span>
                     <?php if ($st === 'blocked' && !empty($u['blocked_reason'])): ?>
-                        <div class="text-muted" style="font-size:0.82rem;margin-top:4px;"><?= $e($u['blocked_reason']) ?></div>
+                        <div class="text-muted text-xs mt-1"><?= $e($u['blocked_reason']) ?></div>
                     <?php endif; ?>
                 </td>
                 <td>
@@ -94,7 +94,7 @@
                         <?= $csrfField ?>
                         <input type="hidden" name="action" value="role">
                         <input type="hidden" name="user_id" value="<?= $uid ?>">
-                        <select class="form-control" style="width:auto;" name="role">
+                        <select class="form-control w-auto" name="role">
                             <option value="client" <?= $uRole === 'client' ? 'selected' : '' ?>><?= $e($t('role.client')) ?></option>
                             <option value="restaurant_owner" <?= $uRole === 'restaurant_owner' ? 'selected' : '' ?>><?= $e($t('role.restaurant_owner')) ?></option>
                             <option value="admin" <?= $uRole === 'admin' ? 'selected' : '' ?>><?= $e($t('role.admin')) ?></option>
@@ -109,7 +109,7 @@
                             <input type="hidden" name="action" value="status">
                             <input type="hidden" name="user_id" value="<?= $uid ?>">
                             <input type="hidden" name="status" value="blocked">
-                            <input class="form-control" style="width:180px;" type="text" name="reason" placeholder="<?= $e($t('admin.users_block_reason')) ?>" required minlength="3">
+                            <input class="form-control input-inline" type="text" name="reason" placeholder="<?= $e($t('admin.users_block_reason')) ?>" required minlength="3">
                             <button type="submit" class="btn btn-danger btn-sm"><?= $e($t('admin.users_block_btn')) ?></button>
                         </form>
                     <?php else: ?>

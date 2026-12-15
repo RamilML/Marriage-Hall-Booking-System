@@ -160,6 +160,15 @@ final class VenueCatalogRepository
             $where[] = 'COALESCE(v.deposit_amount, 0) > 0';
         }
 
+        // Дата мероприятия: только залы, у которых этот день не закрыт владельцем и не занят бронью
+        $date = trim((string) ($filters['date'] ?? ''));
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1) {
+            $where[] = "NOT EXISTS (SELECT 1 FROM venue_availability va WHERE va.venue_id = v.id AND va.available_date = :date_blocked AND va.status IN ('booked', 'blocked'))";
+            $where[] = "NOT EXISTS (SELECT 1 FROM bookings b WHERE b.venue_id = v.id AND DATE(b.event_date) = :date_booked AND b.status IN ('pending', 'confirmed'))";
+            $params[':date_blocked'] = $date;
+            $params[':date_booked'] = $date;
+        }
+
         $whereSql = 'WHERE ' . implode(' AND ', $where);
         $limit = max(1, min(100, $limit));
 

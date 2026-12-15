@@ -37,7 +37,7 @@
                             <span class="badge badge-pending notif-badge"><?= $e($t('notif.badge_new')) ?></span>
                         <?php endif; ?>
                     </div>
-                    <span class="text-muted" style="font-size:0.85rem;"><?= $e($n['created_at'] ?? '') ?></span>
+                    <span class="text-muted text-sm"><?= $e($n['created_at'] ?? '') ?></span>
                 </div>
                 <p><?= nl2br($e($n['message'] ?? '')) ?></p>
                 <div class="row-actions mt-2">

@@ -12,7 +12,7 @@
     <div class="stat-card">
         <div class="stat-label"><?= $e($t('owner.stat_venues')) ?></div>
         <div class="stat-value"><?= (int) $venueCounts['total'] ?></div>
-        <div class="text-muted" style="font-size:0.84rem;">
+        <div class="text-muted text-xs">
             <?= $e($t('status.approved')) ?>: <?= (int) $venueCounts['approved'] ?> ·
             <?= $e($t('status.pending')) ?>: <?= (int) $venueCounts['pending'] ?> ·
             <?= $e($t('status.rejected')) ?>: <?= (int) $venueCounts['rejected'] ?>
@@ -21,7 +21,7 @@
     <div class="stat-card">
         <div class="stat-label"><?= $e($t('owner.stat_new_requests')) ?></div>
         <div class="stat-value"><?= (int) $bookingCounts['pending'] ?></div>
-        <div class="text-muted" style="font-size:0.84rem;"><a href="<?= $e($url('/owner/bookings.php?status=pending')) ?>"><?= $e($t('owner.stat_open')) ?> →</a></div>
+        <div class="text-muted text-xs"><a href="<?= $e($url('/owner/bookings.php?status=pending')) ?>"><?= $e($t('owner.stat_open')) ?> →</a></div>
     </div>
     <div class="stat-card">
         <div class="stat-label"><?= $e($t('owner.stat_confirmed')) ?></div>
@@ -30,7 +30,7 @@
     <div class="stat-card">
         <div class="stat-label"><?= $e($t('owner.stat_completed')) ?></div>
         <div class="stat-value"><?= (int) $bookingCounts['completed'] ?></div>
-        <div class="text-muted" style="font-size:0.84rem;"><?= $e($t('owner.stat_total')) ?>: <?= (int) $bookingCounts['total'] ?></div>
+        <div class="text-muted text-xs"><?= $e($t('owner.stat_total')) ?>: <?= (int) $bookingCounts['total'] ?></div>
     </div>
 </div>
 
@@ -44,7 +44,7 @@
     <div class="grid grid-2">
         <section class="card">
             <div class="page-header mb-2">
-                <h2 class="card-title" style="margin:0;"><?= $e($t('owner.dash_pending')) ?></h2>
+                <h2 class="card-title m-0"><?= $e($t('owner.dash_pending')) ?></h2>
                 <a href="<?= $e($url('/owner/bookings.php?status=pending')) ?>"><?= $e($t('common.all')) ?> →</a>
             </div>
             <?php if (empty($pendingBookings)): ?>
@@ -63,7 +63,7 @@
 
         <section class="card">
             <div class="page-header mb-2">
-                <h2 class="card-title" style="margin:0;"><?= $e($t('owner.dash_upcoming')) ?></h2>
+                <h2 class="card-title m-0"><?= $e($t('owner.dash_upcoming')) ?></h2>
                 <a href="<?= $e($url('/owner/bookings.php?status=confirmed')) ?>"><?= $e($t('common.all')) ?> →</a>
             </div>
             <?php if (empty($upcomingBookings)): ?>
