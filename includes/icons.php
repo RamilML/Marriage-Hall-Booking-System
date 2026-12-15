@@ -61,6 +61,8 @@ if (!function_exists('tz_icon')) {
                     . '<path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c2 .8 3.5 2.8 3.5 5.6"/></g>'],
                 'pin' => ['0 0 24 24', '<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
                     . '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></g>'],
+                'building' => ['0 0 24 24', '<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
+                    . '<path d="M3 20.5h18M5 20.5V10M19 20.5V10M3.5 10 12 4l8.5 6z"/><path d="M9.5 20.5v-6h5v6"/></g>'],
                 'search' => ['0 0 24 24', '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'
                     . '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></g>'],
                 'user' => ['0 0 24 24', '<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'

@@ -29,6 +29,7 @@
 
         <div class="footer-copy">
             <span>© <?= date('Y') ?> <?= $e($t('brand.name')) ?>. <?= $e($t('footer.rights')) ?></span>
+            <a href="<?= $e($url('/team.php')) ?>"><?= $e($t('footer.team')) ?></a>
             <?php if (!empty($currentUser) && ($currentUser['role'] ?? '') === 'admin'): ?>
                 <span class="footer-mode"><?= $e($t('common.mode_label')) ?>: <strong><?= $e($integrationMode ?? 'stub') ?></strong></span>
             <?php endif; ?>

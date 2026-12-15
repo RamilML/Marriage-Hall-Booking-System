@@ -1263,6 +1263,89 @@ tbody tr:hover .specs-table td,
     --toi-serif: var(--tz-serif);
 }
 
+/* ---------------------------------------------------------------- Команда проекта */
+
+.team-card {
+    padding: 24px 26px;
+}
+
+.team-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.team-icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border: 1px solid var(--tz-gold);
+    border-radius: 50%;
+    background: var(--tz-cream-card);
+    color: var(--tz-burgundy);
+}
+
+.team-icon .tz-icon {
+    width: 26px;
+    height: 26px;
+}
+
+.team-num {
+    color: var(--tz-muted);
+    font-size: 0.88rem;
+}
+
+.team-card .team-name {
+    margin: 0;
+    font-size: 1.4rem;
+    line-height: 1.2;
+}
+
+.team-card .team-module {
+    margin: 18px 0 10px;
+    padding-top: 16px;
+    border-top: 1px solid var(--tz-line);
+    font-size: 1.1rem;
+    color: var(--tz-burgundy);
+}
+
+.team-tasks {
+    display: grid;
+    gap: 7px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.team-tasks li {
+    position: relative;
+    padding-left: 20px;
+}
+
+.team-tasks li::before {
+    content: "";
+    position: absolute;
+    top: 0.55em;
+    left: 2px;
+    width: 7px;
+    height: 7px;
+    background: var(--tz-gold);
+    transform: rotate(45deg);
+}
+
+.footer-copy a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.footer-copy a:hover {
+    color: #fff;
+}
+
 /* ---------------------------------------------------------------- Главная: общее */
 
 body.is-home .site-main {

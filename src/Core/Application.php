@@ -18,6 +18,7 @@ use App\Controllers\CabinetController;
 use App\Controllers\CatalogController;
 use App\Controllers\NotificationController;
 use App\Controllers\ReviewController;
+use App\Controllers\TeamController;
 use App\Core\Exceptions\ForbiddenException;
 use App\Core\Exceptions\HttpException;
 use App\Core\Exceptions\NotFoundException;
@@ -502,6 +503,10 @@ final class Application
         $this->router->get('/client/venues.php', [$catalog, 'index']);
         $this->router->get('/client/venue_detail.php', [$catalog, 'show']);
         $this->router->get('/api/venues.php', [$catalog, 'apiSearch']);
+
+        // Команда проекта
+        $team = new TeamController($this->view, $this->translator);
+        $this->router->get('/team.php', [$team, 'index']);
 
                 // Кабинет владельца (участник № 3)
         $ownerRepo = new OwnerRepository($this->pdo);
