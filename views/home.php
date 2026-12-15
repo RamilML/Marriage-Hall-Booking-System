@@ -64,13 +64,6 @@ $occasions = [
     </div>
 </section>
 
-<!-- 2. Новое фото в новом месте — узкая панорамная полоса под описанием -->
-<section style="margin: 0 auto 2rem; border-radius: 18px; overflow: hidden; box-shadow: 0 12px 30px rgba(45, 10, 15, 0.14);">
-    <img src="<?= $e($url('/assets/images/hero_banner.jpg?v=1')) ?>"
-         alt="<?= $e($t('hero.title')) ?>"
-         style="width: 100%; height: 210px; object-fit: cover; object-position: center 45%; display: block;">
-</section>
-
 <!-- 3. Блок поиска под фотографией -->
 <section id="quick-search" class="tz-section" style="padding-top: 0; padding-bottom: 1rem;">
     <div style="background: #fdf8f7; border: 1px solid #ead8d5; border-radius: 20px; padding: 1.5rem;">
