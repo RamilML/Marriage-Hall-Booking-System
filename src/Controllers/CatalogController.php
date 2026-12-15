@@ -21,9 +21,6 @@ final class CatalogController
     ) {
     }
 
-    /**
-     * Главная страница (/)
-     */
     public function home(Request $request): Response
     {
         $featuredVenues = $this->catalogRepo->search(['verified' => 1], 6);
@@ -32,42 +29,50 @@ final class CatalogController
         }
 
         $categories = $this->catalogRepo->getCategories();
-        $locations = $this->catalogRepo->getLocations();
+        $geography = $this->catalogRepo->getGeographyHierarchy();
+        $regions = $this->catalogRepo->getRegions();
+        $cities = $this->catalogRepo->getCities();
+        $districts = $this->catalogRepo->getDistricts();
 
         $html = $this->view->render('home', [
             'pageTitle' => $this->translator->t('brand.name') . ' — ' . $this->translator->t('brand.tagline'),
             'venues' => $featuredVenues,
             'categories' => $categories,
-            'locations' => $locations,
+            'geography' => $geography,
+            'regions' => $regions,
+            'locations' => $cities,
+            'cities' => $cities,
+            'districts' => $districts,
         ]);
 
         return Response::html($html);
     }
 
-    /**
-     * Страница каталога (/client/venues.php)
-     */
     public function index(Request $request): Response
     {
         $filters = $this->extractFilters($request);
         $venues = $this->catalogRepo->search($filters, 100);
         $categories = $this->catalogRepo->getCategories();
-        $locations = $this->catalogRepo->getLocations();
+        $geography = $this->catalogRepo->getGeographyHierarchy();
+        $regions = $this->catalogRepo->getRegions();
+        $cities = $this->catalogRepo->getCities();
+        $districts = $this->catalogRepo->getDistricts();
 
         $html = $this->view->render('venues/index', [
             'pageTitle' => $this->translator->t('catalog.title') . ' — ' . $this->translator->t('brand.name'),
             'venues' => $venues,
             'filters' => $filters,
             'categories' => $categories,
-            'locations' => $locations,
+            'geography' => $geography,
+            'regions' => $regions,
+            'locations' => $cities,
+            'cities' => $cities,
+            'districts' => $districts,
         ]);
 
         return Response::html($html);
     }
 
-    /**
-     * Страница "Подробнее о ресторане" (/client/venue_detail.php?id=...)
-     */
     public function show(Request $request): Response
     {
         $id = (int) ($request->query('id') ?? 0);
@@ -91,9 +96,6 @@ final class CatalogController
         return Response::html($html);
     }
 
-    /**
-     * AJAX JSON API для живой фильтрации каталога (/api/venues.php)
-     */
     public function apiSearch(Request $request): Response
     {
         $filters = $this->extractFilters($request);
@@ -106,6 +108,7 @@ final class CatalogController
                 'id' => (int) $v['id'],
                 'name' => $lang === 'kg' && !empty($v['name_kg']) ? $v['name_kg'] : $v['name_ru'],
                 'category' => $lang === 'kg' && !empty($v['category_name_kg']) ? $v['category_name_kg'] : ($v['category_name_ru'] ?? ''),
+                'region' => (string) ($v['region'] ?? ''),
                 'city' => (string) ($v['city'] ?? ''),
                 'district' => (string) ($v['district'] ?? ''),
                 'address' => (string) ($v['address'] ?? ''),
@@ -129,14 +132,13 @@ final class CatalogController
         ]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     private function extractFilters(Request $request): array
     {
         return [
             'q' => trim((string) ($request->query('q') ?? '')),
+            'region' => trim((string) ($request->query('region') ?? '')),
             'city' => trim((string) ($request->query('city') ?? '')),
+            'district' => trim((string) ($request->query('district') ?? '')),
             'capacity' => (int) ($request->query('capacity') ?? 0),
             'price_min' => (float) ($request->query('price_min') ?? 0),
             'price_max' => (float) ($request->query('price_max') ?? 0),
