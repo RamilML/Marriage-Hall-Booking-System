@@ -28,7 +28,7 @@ $occasions = [
 <section style="position: relative; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 40px rgba(45, 10, 15, 0.20); margin-bottom: 2.25rem; background: #2b0c10;">
     <img src="<?= $e($url('/assets/images/hero.jpg?v=15')) ?>"
          alt="<?= $e($t('hero.title')) ?>"
-         style="width: 100%; height: 420px; object-fit: cover; display: block; filter: brightness(0.52);">
+         style="width: 100%; height: 270px; object-fit: cover; display: block; filter: brightness(0.52);">
     <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(25, 8, 12, 0.25) 0%, rgba(45, 10, 16, 0.72) 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem 1.5rem; color: #fff;">
         <span style="display: inline-block; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35); padding: 0.35rem 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; margin-bottom: 1rem;">
             ✨ <?= $lang === 'kg' ? 'ТойЗал — Кыргызстандагы банкеттик залдардын каталогу' : 'ТойЗал — каталог лучших банкетных залов Кыргызстана' ?>
