@@ -22,94 +22,65 @@ $occasions = [
     ['icon' => '🎂', 'ru' => 'Юбилей', 'kg' => 'Юбилей'],
     ['icon' => '🥂', 'ru' => 'Корпоратив', 'kg' => 'Корпоратив'],
 ];
-
-$highlights = $lang === 'kg'
-    ? [
-        ['icon' => '🏛️', 'title' => 'Текшерилген залдар', 'desc' => 'Кыргызстан боюнча мыкты тойканалар жана ресторандар'],
-        ['icon' => '💎', 'title' => 'Ачык баалар', 'desc' => 'Бир конокко болгон баа жана депозит шарттары так көрсөтүлгөн'],
-        ['icon' => '📅', 'title' => 'Онлайн брондоо', 'desc' => 'Бош күндөрдү текшерип, 2 мүнөттө өтүнмө калтырыңыз'],
-    ]
-    : [
-        ['icon' => '🏛️', 'title' => 'Проверенные залы', 'desc' => 'Лучшие банкетные залы и рестораны Кыргызстана с реальными фото'],
-        ['icon' => '💎', 'title' => 'Прозрачные цены', 'desc' => 'Честная стоимость за гостя и понятные условия депозита без скрытых доплат'],
-        ['icon' => '📅', 'title' => 'Быстрая онлайн-бронь', 'desc' => 'Проверяйте свободные даты в календаре и бронируйте зал за пару кликов'],
-    ];
 ?>
 
-<section style="position: relative; background: #3b0d12 url('<?= $e($url('/assets/images/hero.jpg?v=13')) ?>') center/cover no-repeat; border-radius: 22px; overflow: hidden; box-shadow: 0 20px 44px rgba(64, 14, 20, 0.22); min-height: 400px; display: flex; align-items: center;">
-    <div style="position: absolute; inset: 0; background: linear-gradient(135deg, rgba(45, 10, 15, 0.76) 0%, rgba(127, 29, 34, 0.58) 55%, rgba(20, 12, 14, 0.76) 100%);"></div>
-    <div style="position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 3.5rem 1.75rem; text-align: center; color: #fff;">
-        <div style="display:inline-flex; align-items:center; gap:0.5rem; background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.32); color:#fff; padding:0.4rem 1rem; border-radius:999px; font-size:0.88rem; font-weight:600; margin-bottom:1.1rem;">
-            ✨ <?= $lang === 'kg' ? 'ТойЗал — Кыргызстандагы банкеттик залдарды онлайн брондоо платформасы' : 'ТойЗал — единая платформа поиска и бронирования банкетных залов' ?>
-        </div>
-
-        <h1 style="color: #fff; font-size: clamp(1.9rem, 4vw, 2.9rem); line-height: 1.18; margin: 0 0 1rem; text-shadow: 0 3px 16px rgba(0,0,0,0.35);">
+<!-- 1. Верхний баннер с реальным <img> банкетного зала -->
+<section style="position: relative; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 40px rgba(45, 10, 15, 0.20); margin-bottom: 2.25rem; background: #2b0c10;">
+    <img src="<?= $e($url('/assets/images/hero.jpg?v=15')) ?>"
+         alt="<?= $e($t('hero.title')) ?>"
+         style="width: 100%; height: 420px; object-fit: cover; display: block; filter: brightness(0.52);">
+    <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(25, 8, 12, 0.25) 0%, rgba(45, 10, 16, 0.72) 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem 1.5rem; color: #fff;">
+        <span style="display: inline-block; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35); padding: 0.35rem 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; margin-bottom: 1rem;">
+            ✨ <?= $lang === 'kg' ? 'ТойЗал — Кыргызстандагы банкеттик залдардын каталогу' : 'ТойЗал — каталог лучших банкетных залов Кыргызстана' ?>
+        </span>
+        <h1 style="color: #fff; font-size: clamp(1.9rem, 4vw, 2.85rem); font-weight: 800; line-height: 1.18; max-width: 780px; margin: 0 0 0.85rem; text-shadow: 0 2px 14px rgba(0,0,0,0.4);">
             <?= $e($t('hero.title')) ?>
         </h1>
-        <p style="color: rgba(255,255,255,0.95); font-size: 1.08rem; max-width: 680px; margin: 0 auto 1.75rem; line-height: 1.55;">
+        <p style="color: rgba(255,255,255,0.92); font-size: 1.05rem; max-width: 620px; margin: 0 0 1.65rem; line-height: 1.5;">
             <?= $e($t('hero.subtitle')) ?>
         </p>
-
         <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.85rem;">
-            <a href="<?= $e($url('/client/venues.php')) ?>" class="btn btn-primary" style="padding: 0.85rem 1.75rem; font-size: 1rem; font-weight: 700; border-radius: 12px;">
+            <a href="<?= $e($url('/client/venues.php')) ?>" class="btn btn-primary" style="padding: 0.8rem 1.65rem; font-size: 0.98rem; font-weight: 700; border-radius: 12px;">
                 <?= $e($t('catalog.view_all_btn')) ?>
             </a>
-            <a href="#quick-search" class="btn btn-secondary" style="padding: 0.85rem 1.5rem; font-size: 1rem; font-weight: 600; border-radius: 12px; background: rgba(255,255,255,0.94); color: #5b1216;">
-                🔍 <?= $lang === 'kg' ? 'Зал тандоо' : 'Подобрать зал по параметрам' ?>
+            <a href="#quick-search" class="btn btn-secondary" style="padding: 0.8rem 1.45rem; font-size: 0.98rem; font-weight: 600; border-radius: 12px; background: #fff; color: #5b1216;">
+                🔍 <?= $lang === 'kg' ? 'Зал тандоо' : 'Подобрать зал' ?>
             </a>
         </div>
     </div>
 </section>
 
-<section class="tz-section" style="padding-top: 2rem; padding-bottom: 0.75rem;">
-    <div style="background: #fff; border: 1px solid #efe6e4; border-radius: 20px; padding: 1.75rem 2rem; box-shadow: 0 6px 20px rgba(127, 29, 34, 0.05);">
-        <div style="display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; justify-content: space-between; margin-bottom: 1.35rem;">
-            <div style="max-width: 680px;">
-                <span style="display: inline-block; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #8c2329; background: #fdf2f2; padding: 0.25rem 0.7rem; border-radius: 8px; margin-bottom: 0.5rem;">
-                    <?= $lang === 'kg' ? 'Платформа жөнүндө' : 'О сервисе ТойЗал' ?>
-                </span>
-                <h2 style="font-size: 1.5rem; color: #2b181a; margin: 0 0 0.5rem;">
-                    <?= $lang === 'kg' ? 'Салтанатыңыз үчүн идеалдуу тойкананы оңой табыңыз' : 'Удобный выбор и онлайн-бронирование банкетных залов по всему Кыргызстану' ?>
-                </h2>
-                <p style="color: #5f4d4f; font-size: 0.95rem; line-height: 1.55; margin: 0;">
-                    <?= $lang === 'kg'
-                        ? '«ТойЗал» — үйлөнүү той, кыз узатуу, бешик той жана юбилейлер үчүн ылайыктуу ресторандарды бир жерден салыштырууга жардам берген заманбап сервис. Облусту, шаарды, коноктордун санын жана бюджетиңизди тандап, бош күндөрдү онлайн брондоңуз.'
-                        : '«ТойЗал» создан для тех, кто готовится к свадьбе, кыз узатуу, бешик тою, юбилею или корпоративу. Сравнивайте проверенные залы по областям и районам, смотрите реальную вместимость, меню на гостя и бронируйте свободную дату онлайн без лишних звонков.' ?>
-                </p>
-            </div>
-            <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
-                <div style="text-align: center; background: #fdf8f7; padding: 0.85rem 1.15rem; border-radius: 14px; border: 1px solid #f2e4e2;">
-                    <div style="font-size: 1.45rem; font-weight: 800; color: #7f1d22;">14+</div>
-                    <div style="font-size: 0.8rem; color: #6b585a;"><?= $lang === 'kg' ? 'Мыкты залдар' : 'Проверенных залов' ?></div>
-                </div>
-                <div style="text-align: center; background: #fdf8f7; padding: 0.85rem 1.15rem; border-radius: 14px; border: 1px solid #f2e4e2;">
-                    <div style="font-size: 1.45rem; font-weight: 800; color: #7f1d22;">9</div>
-                    <div style="font-size: 0.8rem; color: #6b585a;"><?= $lang === 'kg' ? 'Облус жана шаар' : 'Регионов КР' ?></div>
-                </div>
-            </div>
-        </div>
+<!-- 2. Редакционный блок о сайте в чистом журнальном стиле -->
+<section style="max-width: 820px; margin: 0 auto 2.5rem; padding: 0 0.5rem;">
+    <h2 style="color: #7f1d22; font-size: 1.45rem; font-weight: 700; margin: 0 0 1rem; letter-spacing: -0.01em;">
+        <?= $lang === 'kg' ? 'Банкеттик залды тандоо — жаңы стандарт' : 'Выбор банкетного зала — новый стандарт' ?>
+    </h2>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;">
-            <?php foreach ($highlights as $hl): ?>
-                <div style="background: #fcf9f8; border: 1px solid #f1e7e5; border-radius: 14px; padding: 1.05rem 1.15rem; display: flex; gap: 0.85rem; align-items: flex-start;">
-                    <div style="font-size: 1.5rem; line-height: 1; background: #fff; padding: 0.55rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);"><?= $hl['icon'] ?></div>
-                    <div>
-                        <div style="font-weight: 700; color: #2b181a; margin-bottom: 0.2rem; font-size: 0.96rem;"><?= $e($hl['title']) ?></div>
-                        <div style="color: #6b585a; font-size: 0.85rem; line-height: 1.4;"><?= $e($hl['desc']) ?></div>
-                    </div>
-                </div>
-            <?php endforeach; ?>
-        </div>
-    </div>
+    <p style="color: #2c2526; font-size: 1.03rem; line-height: 1.72; margin: 0 0 1.15rem;">
+        <?php if ($lang === 'kg'): ?>
+            Салтанаттуу иш-чараны уюштуруу эң маанилүү кадамдан — ылайыктуу залды тандоодон башталат. Үйлөнүү той, кыз узатуу, бешик той же юбилей өткөрүүнү пландап жатасызбы — <strong>«ТойЗал»</strong> платформасы бүткүл Кыргызстан боюнча мыкты ресторандарды жана тойканаларды бир жерге чогултту. Биздин каталогдо <strong>ар бир залдын так сыйымдуулугу, бир конокко болгон баасы, депозит шарттары жана чыныгы сүрөттөрү</strong> ачык көрсөтүлгөн.
+        <?php else: ?>
+            Подготовка к важному торжеству начинается с главного выбора — идеального банкетного зала. Планируете ли вы пышную свадьбу, душевный кыз узатуу, бешик той или семейный юбилей, платформа <strong>«ТойЗал»</strong> объединяет лучшие рестораны и тойканы по всему Кыргызстану. В нашем каталоге собраны <strong>проверенные площадки с реальными фото, точной вместимостью и прозрачной стоимостью меню</strong>, которые помогают контролировать каждую деталь праздника.
+        <?php endif; ?>
+    </p>
+
+    <p style="color: #2c2526; font-size: 1.03rem; line-height: 1.72; margin: 0;">
+        <?php if ($lang === 'kg'): ?>
+            Биздин тажрыйба боюнча, зал издөө көп убакытты жана телефон чалууларды талап кылат. Ошондуктан биз <strong>облус, шаар, район жана коноктордун саны боюнча акылдуу чыпкаларды</strong> түздүк: сиз бир нече секунданын ичинде бюджетиңизге туура келген залдарды салыштырып, бош күндү онлайн брондой аласыз.
+        <?php else: ?>
+            По нашему опыту, поиск подходящего зала часто отнимает недели на поездки и звонки администраторам. Именно поэтому мы создали <strong>удобный подбор по областям, городам и районам Кыргызстана</strong>: чтобы вы могли за пару минут сравнить залы по бюджету и количеству гостей, проверить свободные даты в календаре и оформить онлайн-бронь без лишних хлопот.
+        <?php endif; ?>
+    </p>
 </section>
 
-<section id="quick-search" class="tz-section" style="padding-top: 1rem; padding-bottom: 0.5rem;">
-    <div style="background: linear-gradient(135deg, #6b161b 0%, #8c2127 100%); border-radius: 20px; padding: 1.5rem; box-shadow: 0 12px 28px rgba(107, 22, 27, 0.16);">
-        <div style="color: #fff; font-weight: 700; font-size: 1.15rem; margin-bottom: 0.85rem; display: flex; align-items: center; gap: 0.5rem;">
+<!-- 3. Блок поиска (расположен ниже описания сайта) -->
+<section id="quick-search" class="tz-section" style="padding-top: 0.25rem; padding-bottom: 1rem;">
+    <div style="background: #fdf8f7; border: 1px solid #ead8d5; border-radius: 20px; padding: 1.5rem;">
+        <div style="color: #5b1216; font-weight: 700; font-size: 1.1rem; margin-bottom: 0.9rem;">
             📍 <?= $lang === 'kg' ? 'Облус, шаар жана район боюнча тез издөө' : 'Быстрый подбор зала по области, городу и району' ?>
         </div>
 
-        <form class="tz-search-bar" method="get" action="<?= $e($url('/client/venues.php')) ?>" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem; background: #fff; padding: 0.85rem; border-radius: 14px;">
+        <form class="tz-search-bar" method="get" action="<?= $e($url('/client/venues.php')) ?>" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem; background: #fff; padding: 0.85rem; border-radius: 14px; box-shadow: 0 4px 16px rgba(127, 29, 34, 0.06);">
             <div class="tz-search-field">
                 <label for="hero-region"><?= $lang === 'kg' ? 'Облус' : 'Область' ?></label>
                 <select id="hero-region" name="region">
@@ -196,7 +167,7 @@ $highlights = $lang === 'kg'
                 $isVerified = ($v['status'] ?? '') === 'approved';
                 $hasDeposit = (float) ($v['deposit_amount'] ?? 0) > 0;
                 $photoSrc = !empty($v['main_photo'])
-                    ? $url('/' . ltrim((string) $v['main_photo'], '/')) . '?v=13'
+                    ? $url('/' . ltrim((string) $v['main_photo'], '/')) . '?v=15'
                     : $fallbackPhotos[$idx % count($fallbackPhotos)];
                 ?>
                 <article class="tz-venue-card">
