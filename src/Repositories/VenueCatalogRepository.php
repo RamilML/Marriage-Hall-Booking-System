@@ -12,46 +12,129 @@ final class VenueCatalogRepository
     {
     }
 
-    /**
-     * Поиск и фильтрация банкетных залов Бишкека.
-     *
-     * @param array<string, mixed> $filters
-     * @return array<int, array<string, mixed>>
-     */
+    public function getGeographyHierarchy(): array
+    {
+        return [
+            'г. Бишкек' => [
+                'cities' => ['Бишкек'],
+                'districts' => ['Ленинский район', 'Октябрьский район', 'Первомайский район', 'Свердловский район'],
+                'city_districts' => [
+                    'Бишкек' => ['Ленинский район', 'Октябрьский район', 'Первомайский район', 'Свердловский район'],
+                ],
+            ],
+            'г. Ош' => [
+                'cities' => ['Ош'],
+                'districts' => ['г. Ош (центр)'],
+                'city_districts' => ['Ош' => ['г. Ош (центр)']],
+            ],
+            'Чуйская область' => [
+                'cities' => ['Токмок', 'Кара-Балта', 'Кант', 'Шопоков', 'Каинды', 'Кемин'],
+                'districts' => ['Аламудунский район', 'Сокулукский район', 'Ысык-Атинский район', 'Жайылский район', 'Московский район', 'Панфиловский район', 'Кеминский район', 'Чуйский район'],
+                'city_districts' => [
+                    'Токмок' => ['Чуйский район'],
+                    'Кара-Балта' => ['Жайылский район'],
+                    'Кант' => ['Ысык-Атинский район'],
+                    'Шопоков' => ['Сокулукский район'],
+                    'Каинды' => ['Панфиловский район'],
+                    'Кемин' => ['Кеминский район'],
+                ],
+            ],
+            'Иссык-Кульская область' => [
+                'cities' => ['Чолпон-Ата', 'Каракол', 'Балыкчы'],
+                'districts' => ['Иссык-Кульский район', 'Ак-Суйский район', 'Джети-Огузский район', 'Тонский район', 'Тюпский район'],
+                'city_districts' => [
+                    'Чолпон-Ата' => ['Иссык-Кульский район'],
+                    'Каракол' => ['Ак-Суйский район', 'Джети-Огузский район', 'Тюпский район'],
+                    'Балыкчы' => ['Тонский район', 'Иссык-Кульский район'],
+                ],
+            ],
+            'Ошская область' => [
+                'cities' => ['Кара-Суу', 'Узген', 'Ноокат'],
+                'districts' => ['Кара-Сууский район', 'Узгенский район', 'Ноокатский район', 'Араванский район', 'Алайский район', 'Кара-Кульджинский район', 'Чон-Алайский район'],
+                'city_districts' => [
+                    'Кара-Суу' => ['Кара-Сууский район'],
+                    'Узген' => ['Узгенский район'],
+                    'Ноокат' => ['Ноокатский район'],
+                ],
+            ],
+            'Джалал-Абадская область' => [
+                'cities' => ['Джалал-Абад', 'Кочкор-Ата', 'Таш-Кумыр', 'Майлуу-Суу', 'Кара-Куль', 'Кербен'],
+                'districts' => ['Сузакский район', 'Базар-Коргонский район', 'Ноокенский район', 'Аксыйский район', 'Ала-Букинский район', 'Токтогульский район', 'Тогуз-Тороуский район', 'Чаткальский район'],
+                'city_districts' => [
+                    'Джалал-Абад' => ['Сузакский район'],
+                    'Кочкор-Ата' => ['Ноокенский район'],
+                    'Кербен' => ['Аксыйский район'],
+                ],
+            ],
+            'Нарынская область' => [
+                'cities' => ['Нарын', 'Кочкор', 'Ат-Башы', 'Чаек'],
+                'districts' => ['Нарынский район', 'Кочкорский район', 'Ат-Башинский район', 'Ак-Талинский район', 'Жумгальский район'],
+                'city_districts' => [
+                    'Нарын' => ['Нарынский район'],
+                    'Кочкор' => ['Кочкорский район'],
+                    'Ат-Башы' => ['Ат-Башинский район'],
+                    'Чаек' => ['Жумгальский район'],
+                ],
+            ],
+            'Таласская область' => [
+                'cities' => ['Талас', 'Кызыл-Адыр'],
+                'districts' => ['Таласский район', 'Айтматовский (Кара-Бууринский) район', 'Бакай-Атинский район', 'Манасский район'],
+                'city_districts' => [
+                    'Талас' => ['Таласский район'],
+                    'Кызыл-Адыр' => ['Айтматовский (Кара-Бууринский) район'],
+                ],
+            ],
+            'Баткенская область' => [
+                'cities' => ['Баткен', 'Кызыл-Кия', 'Сулюкта', 'Раззаков (Исфана)', 'Кадамжай'],
+                'districts' => ['Баткенский район', 'Кадамжайский район', 'Лейлекский район'],
+                'city_districts' => [
+                    'Баткен' => ['Баткенский район'],
+                    'Кызыл-Кия' => ['Кадамжайский район'],
+                    'Кадамжай' => ['Кадамжайский район'],
+                    'Сулюкта' => ['Лейлекский район'],
+                    'Раззаков (Исфана)' => ['Лейлекский район'],
+                ],
+            ],
+        ];
+    }
+
     public function search(array $filters = [], int $limit = 50): array
     {
-        $where = ["v.city = 'Бишкек'"];
+        $where = [];
         $params = [];
 
-        $verifiedOnly = !empty($filters['verified']);
-        if ($verifiedOnly) {
-            $where[] = "v.status = 'approved'";
-        } else {
-            $where[] = "v.status IN ('approved', 'pending')";
-        }
+        $where[] = !empty($filters['verified']) ? "v.status = 'approved'" : "v.status IN ('approved', 'pending')";
 
-        // Поиск по названию, району или адресу
         $q = trim((string) ($filters['q'] ?? ''));
         if ($q !== '') {
-            $where[] = '(v.name_ru LIKE :q OR v.name_kg LIKE :q OR v.district LIKE :q OR v.address LIKE :q)';
+            $where[] = '(v.name_ru LIKE :q OR v.name_kg LIKE :q OR v.region LIKE :q OR v.city LIKE :q OR v.district LIKE :q OR v.address LIKE :q)';
             $params[':q'] = '%' . $q . '%';
         }
 
-        // Район Бишкека
-        $district = trim((string) ($filters['city'] ?? ''));
+        $region = trim((string) ($filters['region'] ?? ''));
+        if ($region !== '') {
+            $where[] = 'v.region = :region';
+            $params[':region'] = $region;
+        }
+
+        $city = trim((string) ($filters['city'] ?? ''));
+        if ($city !== '') {
+            $where[] = 'v.city = :city';
+            $params[':city'] = $city;
+        }
+
+        $district = trim((string) ($filters['district'] ?? ''));
         if ($district !== '') {
             $where[] = 'v.district = :district';
             $params[':district'] = $district;
         }
 
-        // Минимальная вместимость
         $capacity = (int) ($filters['capacity'] ?? 0);
         if ($capacity > 0) {
             $where[] = 'v.capacity_max >= :capacity';
             $params[':capacity'] = $capacity;
         }
 
-        // Цена от / до (за человека)
         $priceMin = (float) ($filters['price_min'] ?? 0);
         if ($priceMin > 0) {
             $where[] = 'v.price_per_person >= :price_min';
@@ -64,14 +147,12 @@ final class VenueCatalogRepository
             $params[':price_max'] = $priceMax;
         }
 
-        // Тип площадки
         $categoryId = (int) ($filters['category_id'] ?? 0);
         if ($categoryId > 0) {
             $where[] = 'v.category_id = :category_id';
             $params[':category_id'] = $categoryId;
         }
 
-        // Условия депозита
         $deposit = trim((string) ($filters['deposit'] ?? ''));
         if ($deposit === 'no') {
             $where[] = 'COALESCE(v.deposit_amount, 0) <= 0';
@@ -87,23 +168,9 @@ final class VenueCatalogRepository
                 v.*,
                 c.name_ru AS category_name_ru,
                 c.name_kg AS category_name_kg,
-                (
-                    SELECT vp.file_path
-                    FROM venue_photos vp
-                    WHERE vp.venue_id = v.id
-                    ORDER BY vp.is_main DESC, vp.sort_order ASC, vp.id ASC
-                    LIMIT 1
-                ) AS main_photo,
-                (
-                    SELECT ROUND(AVG(r.rating), 1)
-                    FROM reviews r
-                    WHERE r.venue_id = v.id AND r.status = 'published'
-                ) AS avg_rating,
-                (
-                    SELECT COUNT(*)
-                    FROM reviews r
-                    WHERE r.venue_id = v.id AND r.status = 'published'
-                ) AS reviews_count
+                (SELECT vp.file_path FROM venue_photos vp WHERE vp.venue_id = v.id ORDER BY vp.is_main DESC, vp.sort_order ASC, vp.id ASC LIMIT 1) AS main_photo,
+                (SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.venue_id = v.id AND r.status = 'published') AS avg_rating,
+                (SELECT COUNT(*) FROM reviews r WHERE r.venue_id = v.id AND r.status = 'published') AS reviews_count
             FROM venues v
             LEFT JOIN venue_categories c ON c.id = v.category_id
             {$whereSql}
@@ -117,11 +184,6 @@ final class VenueCatalogRepository
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
-    /**
-     * Получить полную информацию по одному залу + все его фото.
-     *
-     * @return array<string, mixed>|null
-     */
     public function findById(int $id): ?array
     {
         $sql = "
@@ -129,16 +191,8 @@ final class VenueCatalogRepository
                 v.*,
                 c.name_ru AS category_name_ru,
                 c.name_kg AS category_name_kg,
-                (
-                    SELECT ROUND(AVG(r.rating), 1)
-                    FROM reviews r
-                    WHERE r.venue_id = v.id AND r.status = 'published'
-                ) AS avg_rating,
-                (
-                    SELECT COUNT(*)
-                    FROM reviews r
-                    WHERE r.venue_id = v.id AND r.status = 'published'
-                ) AS reviews_count
+                (SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.venue_id = v.id AND r.status = 'published') AS avg_rating,
+                (SELECT COUNT(*) FROM reviews r WHERE r.venue_id = v.id AND r.status = 'published') AS reviews_count
             FROM venues v
             LEFT JOIN venue_categories c ON c.id = v.category_id
             WHERE v.id = :id AND v.status IN ('approved', 'pending')
@@ -165,11 +219,6 @@ final class VenueCatalogRepository
         return $venue;
     }
 
-    /**
-     * Категории площадок (без летней террасы).
-     *
-     * @return array<int, array<string, mixed>>
-     */
     public function getCategories(): array
     {
         $stmt = $this->pdo->query("
@@ -182,18 +231,35 @@ final class VenueCatalogRepository
         return $stmt ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
     }
 
-    /**
-     * Только районы города Бишкек для фильтра.
-     *
-     * @return array<int, string>
-     */
+    public function getRegions(): array
+    {
+        return array_keys($this->getGeographyHierarchy());
+    }
+
+    public function getCities(): array
+    {
+        $all = [];
+        foreach ($this->getGeographyHierarchy() as $data) {
+            foreach ($data['cities'] as $c) {
+                $all[] = $c;
+            }
+        }
+        return array_values(array_unique($all));
+    }
+
+    public function getDistricts(): array
+    {
+        $all = [];
+        foreach ($this->getGeographyHierarchy() as $data) {
+            foreach ($data['districts'] as $d) {
+                $all[] = $d;
+            }
+        }
+        return array_values(array_unique($all));
+    }
+
     public function getLocations(): array
     {
-        return [
-            'Ленинский район',
-            'Октябрьский район',
-            'Первомайский район',
-            'Свердловский район',
-        ];
+        return $this->getCities();
     }
 }

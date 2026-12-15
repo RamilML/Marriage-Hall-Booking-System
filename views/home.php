@@ -2,35 +2,102 @@
 $lang = $currentLang ?? 'ru';
 
 $fallbackPhotos = [
-    'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=900&q=80',
-    'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=900&q=80',
-    'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=900&q=80',
-    'https://images.unsplash.com/photo-1505236858219-8359eb29e329?auto=format&fit=crop&w=900&q=80',
+    $url('/assets/images/venue_1.jpg'),
+    $url('/assets/images/venue_2.jpg'),
+    $url('/assets/images/venue_3.jpg'),
+    $url('/assets/images/venue_4.jpg'),
+    $url('/assets/images/venue_5.jpg'),
 ];
 
+$geoData = $geography ?? [];
+$regionList = $regions ?? array_keys($geoData);
+$cityList = $cities ?? ($locations ?? []);
+$districtList = $districts ?? [];
+
 $occasions = [
-    ['icon' => '💍', 'ru' => 'Свадьба', 'kg' => 'Үйлөнүү той', 'q' => ''],
-    ['icon' => '🌸', 'ru' => 'Кыз узатуу', 'kg' => 'Кыз узатуу', 'q' => ''],
-    ['icon' => '👶', 'ru' => 'Бешик той', 'kg' => 'Бешик той', 'q' => ''],
-    ['icon' => '🎀', 'ru' => 'Тушоо кесүү', 'kg' => 'Тушоо кесүү', 'q' => ''],
-    ['icon' => '🎂', 'ru' => 'Юбилей', 'kg' => 'Юбилей', 'q' => ''],
-    ['icon' => '🥂', 'ru' => 'Корпоратив', 'kg' => 'Корпоратив', 'q' => ''],
+    ['icon' => '💍', 'ru' => 'Свадьба', 'kg' => 'Үйлөнүү той'],
+    ['icon' => '🌸', 'ru' => 'Кыз узатуу', 'kg' => 'Кыз узатуу'],
+    ['icon' => '👶', 'ru' => 'Бешик той', 'kg' => 'Бешик той'],
+    ['icon' => '🎀', 'ru' => 'Тушоо кесүү', 'kg' => 'Тушоо кесүү'],
+    ['icon' => '🎂', 'ru' => 'Юбилей', 'kg' => 'Юбилей'],
+    ['icon' => '🥂', 'ru' => 'Корпоратив', 'kg' => 'Корпоратив'],
 ];
 ?>
 
-<section class="tz-hero">
-    <div class="tz-hero-bg"></div>
-    <div class="tz-hero-content">
-        <h1 class="tz-hero-title"><?= $e($t('hero.title')) ?></h1>
-        <p class="tz-hero-subtitle"><?= $e($t('hero.subtitle')) ?></p>
+<!-- 1. Заголовок и редакционный блок о сайте -->
+<section style="max-width: 860px; margin: 0.5rem auto 1.75rem; padding: 0 0.5rem;">
+    <span style="display: inline-block; background: #fdf2f2; color: #7f1d22; border: 1px solid #eed6d4; padding: 0.3rem 0.9rem; border-radius: 999px; font-size: 0.84rem; font-weight: 600; margin-bottom: 0.85rem;">
+        ✨ <?= $lang === 'kg' ? 'ТойЗал — Кыргызстандагы банкеттик залдардын каталогу' : 'ТойЗал — каталог лучших банкетных залов Кыргызстана' ?>
+    </span>
 
-        <form class="tz-search-bar" method="get" action="<?= $e($url('/client/venues.php')) ?>">
+    <h1 style="color: #2b181a; font-size: clamp(1.85rem, 3.8vw, 2.65rem); font-weight: 800; line-height: 1.18; margin: 0 0 0.9rem;">
+        <?= $e($t('hero.title')) ?>
+    </h1>
+
+    <h2 style="color: #7f1d22; font-size: 1.3rem; font-weight: 700; margin: 0 0 0.85rem;">
+        <?= $lang === 'kg' ? 'Банкеттик залды тандоо — жаңы стандарт' : 'Выбор банкетного зала — новый стандарт' ?>
+    </h2>
+
+    <p style="color: #2c2526; font-size: 1.02rem; line-height: 1.7; margin: 0 0 1rem;">
+        <?php if ($lang === 'kg'): ?>
+            Салтанаттуу иш-чараны уюштуруу эң маанилүү кадамдан — ылайыктуу залды тандоодон башталат. Үйлөнүү той, кыз узатуу, бешик той же юбилей өткөрүүнү пландап жатасызбы — <strong>«ТойЗал»</strong> платформасы бүткүл Кыргызстан боюнча мыкты ресторандарды жана тойканаларды бир жерге чогултту. Биздин каталогдо <strong>ар бир залдын так сыйымдуулугу, бир конокко болгон баасы, депозит шарттары жана чыныгы сүрөттөрү</strong> ачык көрсөтүлгөн.
+        <?php else: ?>
+            Подготовка к важному торжеству начинается с главного выбора — идеального банкетного зала. Планируете ли вы пышную свадьбу, душевный кыз узатуу, бешик той или семейный юбилей, платформа <strong>«ТойЗал»</strong> объединяет лучшие рестораны и тойканы по всему Кыргызстану. В нашем каталоге собраны <strong>проверенные площадки с реальными фото, точной вместимостью и прозрачной стоимостью меню</strong>, которые помогают контролировать каждую деталь праздника.
+        <?php endif; ?>
+    </p>
+
+    <p style="color: #2c2526; font-size: 1.02rem; line-height: 1.7; margin: 0 0 1.25rem;">
+        <?php if ($lang === 'kg'): ?>
+            По нашему опыту, зал издөө көп убакытты жана телефон чалууларды талап кылат. Ошондуктан биз <strong>облус, шаар, район жана коноктордун саны боюнча акылдуу чыпкаларды</strong> түздүк: сиз бир нече секунданын ичинде бюджетиңизге туура келген залдарды салыштырып, бош күндү онлайн брондой аласыз.
+        <?php else: ?>
+            По нашему опыту, поиск подходящего зала часто отнимает недели на поездки и звонки администраторам. Именно поэтому мы создали <strong>удобный подбор по областям, городам и районам Кыргызстана</strong>: чтобы вы могли за пару минут сравнить залы по бюджету и количеству гостей, проверить свободные даты в календаре и оформить онлайн-бронь без лишних хлопот.
+        <?php endif; ?>
+    </p>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+        <a href="<?= $e($url('/client/venues.php')) ?>" class="btn btn-primary" style="padding: 0.75rem 1.5rem; font-weight: 700; border-radius: 12px;">
+            <?= $e($t('catalog.view_all_btn')) ?>
+        </a>
+        <a href="#quick-search" class="btn btn-secondary" style="padding: 0.75rem 1.35rem; font-weight: 600; border-radius: 12px;">
+            🔍 <?= $lang === 'kg' ? 'Зал тандоо' : 'Подобрать зал' ?>
+        </a>
+    </div>
+</section>
+
+<!-- 3. Блок поиска под фотографией -->
+<section id="quick-search" class="tz-section" style="padding-top: 0; padding-bottom: 1rem;">
+    <div style="background: #fdf8f7; border: 1px solid #ead8d5; border-radius: 20px; padding: 1.5rem;">
+        <div style="color: #5b1216; font-weight: 700; font-size: 1.1rem; margin-bottom: 0.9rem;">
+            📍 <?= $lang === 'kg' ? 'Облус, шаар жана район боюнча тез издөө' : 'Быстрый подбор зала по области, городу и району' ?>
+        </div>
+
+        <form class="tz-search-bar" method="get" action="<?= $e($url('/client/venues.php')) ?>" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem; background: #fff; padding: 0.85rem; border-radius: 14px; box-shadow: 0 4px 16px rgba(127, 29, 34, 0.06);">
             <div class="tz-search-field">
-                <label for="hero-city"><?= $e($t('catalog.city_label')) ?></label>
+                <label for="hero-region"><?= $lang === 'kg' ? 'Облус' : 'Область' ?></label>
+                <select id="hero-region" name="region">
+                    <option value=""><?= $lang === 'kg' ? 'Бардык облустар' : 'Все области' ?></option>
+                    <?php foreach ($regionList as $regItem): ?>
+                        <option value="<?= $e($regItem) ?>"><?= $e($regItem) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="tz-search-field">
+                <label for="hero-city"><?= $lang === 'kg' ? 'Шаар' : 'Город' ?></label>
                 <select id="hero-city" name="city">
-                    <option value=""><?= $e($t('catalog.city_all')) ?></option>
-                    <?php foreach ($locations as $loc): ?>
-                        <option value="<?= $e($loc) ?>"><?= $e($loc) ?></option>
+                    <option value=""><?= $lang === 'kg' ? 'Бардык шаарлар' : 'Все города' ?></option>
+                    <?php foreach ($cityList as $cityItem): ?>
+                        <option value="<?= $e($cityItem) ?>"><?= $e($cityItem) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="tz-search-field">
+                <label for="hero-district"><?= $lang === 'kg' ? 'Район' : 'Район' ?></label>
+                <select id="hero-district" name="district">
+                    <option value=""><?= $lang === 'kg' ? 'Бардык райондор' : 'Все районы' ?></option>
+                    <?php foreach ($districtList as $distItem): ?>
+                        <option value="<?= $e($distItem) ?>"><?= $e($distItem) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -46,7 +113,7 @@ $occasions = [
                 </select>
             </div>
 
-            <button type="submit" class="btn btn-primary tz-search-btn"><?= $e($t('hero.cta')) ?></button>
+            <button type="submit" class="btn btn-primary tz-search-btn" style="min-height: 48px; font-weight: 700;"><?= $e($t('hero.cta')) ?></button>
         </form>
     </div>
 </section>
@@ -91,7 +158,7 @@ $occasions = [
                 $isVerified = ($v['status'] ?? '') === 'approved';
                 $hasDeposit = (float) ($v['deposit_amount'] ?? 0) > 0;
                 $photoSrc = !empty($v['main_photo'])
-                    ? $url('/' . ltrim((string) $v['main_photo'], '/'))
+                    ? $url('/' . ltrim((string) $v['main_photo'], '/')) . '?v=16'
                     : $fallbackPhotos[$idx % count($fallbackPhotos)];
                 ?>
                 <article class="tz-venue-card">
@@ -139,8 +206,64 @@ $occasions = [
     <?php endif; ?>
 </section>
 
-<section class="tz-cta-banner">
+<section class="tz-cta-banner" style="background: linear-gradient(135deg, #6b161b 0%, #99242b 100%); border-radius: 20px; box-shadow: 0 14px 30px rgba(127, 29, 34, 0.18);">
     <h2><?= $lang === 'kg' ? 'Майрамыңыз унутулгус болсун!' : 'Пусть ваш праздник станет незабываемым!' ?></h2>
     <p><?= $lang === 'kg' ? 'Бардык текшерилген ресторандарды салыштырып, онлайн брондоңуз' : 'Сравните лучшие банкетные залы и забронируйте свободную дату онлайн' ?></p>
     <a class="tz-cta-btn" href="<?= $e($url('/client/venues.php')) ?>"><?= $e($t('catalog.view_all_btn')) ?></a>
 </section>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const geo = <?= json_encode($geoData, JSON_UNESCAPED_UNICODE) ?>;
+    const regionSel = document.getElementById('hero-region');
+    const citySel = document.getElementById('hero-city');
+    const distSel = document.getElementById('hero-district');
+    if (!regionSel || !citySel || !distSel) return;
+
+    const allCities = <?= json_encode($cityList, JSON_UNESCAPED_UNICODE) ?>;
+    const allDistricts = <?= json_encode($districtList, JSON_UNESCAPED_UNICODE) ?>;
+    const allCitiesLabel = <?= json_encode($lang === 'kg' ? 'Бардык шаарлар' : 'Все города', JSON_UNESCAPED_UNICODE) ?>;
+    const allDistLabel = <?= json_encode($lang === 'kg' ? 'Бардык райондор' : 'Все районы', JSON_UNESCAPED_UNICODE) ?>;
+
+    function rebuildSelect(sel, items, placeholder, keepValue = '') {
+        sel.innerHTML = `<option value="">${placeholder}</option>` +
+            items.map(item => `<option value="${item}">${item}</option>`).join('');
+        if (keepValue && items.includes(keepValue)) {
+            sel.value = keepValue;
+        }
+    }
+
+    regionSel.addEventListener('change', () => {
+        const reg = regionSel.value;
+        if (!reg || !geo[reg]) {
+            rebuildSelect(citySel, allCities, allCitiesLabel);
+            rebuildSelect(distSel, allDistricts, allDistLabel);
+            return;
+        }
+        rebuildSelect(citySel, geo[reg].cities || [], allCitiesLabel);
+        rebuildSelect(distSel, geo[reg].districts || [], allDistLabel);
+    });
+
+    citySel.addEventListener('change', () => {
+        const reg = regionSel.value;
+        const city = citySel.value;
+        if (!city) {
+            if (reg && geo[reg]) {
+                rebuildSelect(distSel, geo[reg].districts || [], allDistLabel);
+            } else {
+                rebuildSelect(distSel, allDistricts, allDistLabel);
+            }
+            return;
+        }
+        for (const [rName, rObj] of Object.entries(geo)) {
+            if ((rObj.cities || []).includes(city)) {
+                regionSel.value = rName;
+                rebuildSelect(citySel, rObj.cities || [], allCitiesLabel, city);
+                const dList = (rObj.city_districts && rObj.city_districts[city]) ? rObj.city_districts[city] : (rObj.districts || []);
+                rebuildSelect(distSel, dList, allDistLabel);
+                break;
+            }
+        }
+    });
+});
+</script>
