@@ -2,12 +2,30 @@
 $lang = $currentLang ?? 'ru';
 
 $fallbackPhotos = [
-    'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=900&q=80',
-    'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=900&q=80',
-    'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=900&q=80',
-    'https://images.unsplash.com/photo-1505236858219-8359eb29e329?auto=format&fit=crop&w=900&q=80',
+    $url('/assets/images/venue_1.jpg'),
+    $url('/assets/images/venue_2.jpg'),
+    $url('/assets/images/venue_3.jpg'),
+    $url('/assets/images/venue_4.jpg'),
+    $url('/assets/images/venue_5.jpg'),
 ];
-$selectedCat = (int) ($filters['category_id'] ?? 0);
+
+$geoData = $geography ?? [];
+$regionList = $regions ?? array_keys($geoData);
+$selectedRegion = (string) ($filters['region'] ?? '');
+$selectedCity = (string) ($filters['city'] ?? '');
+$selectedDistrict = (string) ($filters['district'] ?? '');
+
+if ($selectedRegion !== '' && isset($geoData[$selectedRegion])) {
+    $cityList = $geoData[$selectedRegion]['cities'];
+    if ($selectedCity !== '' && isset($geoData[$selectedRegion]['city_districts'][$selectedCity])) {
+        $districtList = $geoData[$selectedRegion]['city_districts'][$selectedCity];
+    } else {
+        $districtList = $geoData[$selectedRegion]['districts'];
+    }
+} else {
+    $cityList = $cities ?? ($locations ?? []);
+    $districtList = $districts ?? [];
+}
 ?>
 
 <div class="tz-section-head" style="margin-bottom:1.25rem;">
@@ -22,21 +40,38 @@ $selectedCat = (int) ($filters['category_id'] ?? 0);
 
 <section class="tz-filter-panel">
     <form id="catalog-filter-form" method="get" action="<?= $e($url('/client/venues.php')) ?>">
-
-
-        <!-- Горизонтальная строка фильтров -->
-        <div class="tz-filter-row">
+        <div class="tz-filter-row" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));">
             <div class="tz-f-item">
                 <label for="f-q"><?= $e($t('catalog.search_label')) ?></label>
                 <input id="f-q" type="text" name="q" value="<?= $e($filters['q'] ?? '') ?>" placeholder="<?= $e($t('catalog.search_placeholder')) ?>">
             </div>
 
             <div class="tz-f-item">
-                <label for="f-city"><?= $e($t('catalog.city_label')) ?></label>
+                <label for="f-region"><?= $lang === 'kg' ? 'Облус' : 'Область' ?></label>
+                <select id="f-region" name="region">
+                    <option value=""><?= $lang === 'kg' ? 'Бардык облустар' : 'Все области' ?></option>
+                    <?php foreach ($regionList as $regItem): ?>
+                        <option value="<?= $e($regItem) ?>" <?= $selectedRegion === $regItem ? 'selected' : '' ?>><?= $e($regItem) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="tz-f-item">
+                <label for="f-city"><?= $lang === 'kg' ? 'Шаар' : 'Город' ?></label>
                 <select id="f-city" name="city">
-                    <option value=""><?= $e($t('catalog.city_all')) ?></option>
-                    <?php foreach ($locations as $loc): ?>
-                        <option value="<?= $e($loc) ?>" <?= ($filters['city'] ?? '') === $loc ? 'selected' : '' ?>><?= $e($loc) ?></option>
+                    <option value=""><?= $lang === 'kg' ? 'Бардык шаарлар' : 'Все города' ?></option>
+                    <?php foreach ($cityList as $cityItem): ?>
+                        <option value="<?= $e($cityItem) ?>" <?= $selectedCity === $cityItem ? 'selected' : '' ?>><?= $e($cityItem) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="tz-f-item">
+                <label for="f-district"><?= $lang === 'kg' ? 'Район' : 'Район' ?></label>
+                <select id="f-district" name="district">
+                    <option value=""><?= $lang === 'kg' ? 'Бардык райондор' : 'Все районы' ?></option>
+                    <?php foreach ($districtList as $distItem): ?>
+                        <option value="<?= $e($distItem) ?>" <?= $selectedDistrict === $distItem ? 'selected' : '' ?>><?= $e($distItem) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -71,8 +106,8 @@ $selectedCat = (int) ($filters['category_id'] ?? 0);
                 </select>
             </div>
 
-            <div class="tz-f-item">
-                <button type="submit" class="btn btn-primary" style="height:40px;"><?= $e($t('catalog.apply_filters')) ?></button>
+            <div class="tz-f-item" style="display:flex; align-items:flex-end;">
+                <button type="submit" class="btn btn-primary" style="height:40px; width:100%;"><?= $e($t('catalog.apply_filters')) ?></button>
             </div>
         </div>
 
@@ -101,7 +136,7 @@ $selectedCat = (int) ($filters['category_id'] ?? 0);
                 $isVerified = ($v['status'] ?? '') === 'approved';
                 $depAmount = (float) ($v['deposit_amount'] ?? 0);
                 $photoSrc = !empty($v['main_photo'])
-                    ? $url('/' . ltrim((string) $v['main_photo'], '/'))
+                    ? $url('/' . ltrim((string) $v['main_photo'], '/')) . '?v=12'
                     : $fallbackPhotos[$idx % count($fallbackPhotos)];
                 ?>
                 <article class="tz-venue-card">
@@ -130,7 +165,7 @@ $selectedCat = (int) ($filters['category_id'] ?? 0);
                         <h3 class="tz-venue-title"><?= $e($vName) ?></h3>
 
                         <div class="tz-venue-meta">
-                            <div>📍 <?= $e($v['city']) ?><?= !empty($v['district']) ? ', ' . $e($v['district']) : '' ?> — <?= $e($v['address']) ?></div>
+                            <div>📍 <?= !empty($v['region']) ? $e($v['region']) . ', ' : '' ?><?= $e($v['city']) ?><?= !empty($v['district']) ? ', ' . $e($v['district']) : '' ?> — <?= $e($v['address']) ?></div>
                             <div>👥 <?= $e($t('home.capacity')) ?>: <?= (int) $v['capacity_min'] ?>–<?= (int) $v['capacity_max'] ?> <?= $e($t('common.guests_short')) ?></div>
                         </div>
 
@@ -156,8 +191,62 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('catalog-filter-form');
     const resultsBox = document.getElementById('catalog-results');
     const countLabel = document.getElementById('catalog-count-label');
-    const catHidden = document.getElementById('f-category-hidden');
     const baseUrl = document.querySelector('meta[name="base-url"]')?.content || '';
+
+    const geo = <?= json_encode($geoData, JSON_UNESCAPED_UNICODE) ?>;
+    const allCities = <?= json_encode($cities ?? [], JSON_UNESCAPED_UNICODE) ?>;
+    const allDistricts = <?= json_encode($districts ?? [], JSON_UNESCAPED_UNICODE) ?>;
+    const regionSel = document.getElementById('f-region');
+    const citySel = document.getElementById('f-city');
+    const distSel = document.getElementById('f-district');
+
+    const allCitiesLabel = <?= json_encode($lang === 'kg' ? 'Бардык шаарлар' : 'Все города', JSON_UNESCAPED_UNICODE) ?>;
+    const allDistLabel = <?= json_encode($lang === 'kg' ? 'Бардык райондор' : 'Все районы', JSON_UNESCAPED_UNICODE) ?>;
+
+    function rebuildSelect(sel, items, placeholder, keepValue = '') {
+        sel.innerHTML = `<option value="">${placeholder}</option>` +
+            items.map(item => `<option value="${item}">${item}</option>`).join('');
+        if (keepValue && items.includes(keepValue)) {
+            sel.value = keepValue;
+        }
+    }
+
+    if (regionSel && citySel && distSel) {
+        regionSel.addEventListener('change', () => {
+            const reg = regionSel.value;
+            if (!reg || !geo[reg]) {
+                rebuildSelect(citySel, allCities, allCitiesLabel);
+                rebuildSelect(distSel, allDistricts, allDistLabel);
+            } else {
+                rebuildSelect(citySel, geo[reg].cities || [], allCitiesLabel);
+                rebuildSelect(distSel, geo[reg].districts || [], allDistLabel);
+            }
+            fetchVenues();
+        });
+
+        citySel.addEventListener('change', () => {
+            const reg = regionSel.value;
+            const city = citySel.value;
+            if (!city) {
+                if (reg && geo[reg]) {
+                    rebuildSelect(distSel, geo[reg].districts || [], allDistLabel);
+                } else {
+                    rebuildSelect(distSel, allDistricts, allDistLabel);
+                }
+            } else {
+                for (const [rName, rObj] of Object.entries(geo)) {
+                    if ((rObj.cities || []).includes(city)) {
+                        regionSel.value = rName;
+                        rebuildSelect(citySel, rObj.cities || [], allCitiesLabel, city);
+                        const dList = (rObj.city_districts && rObj.city_districts[city]) ? rObj.city_districts[city] : (rObj.districts || []);
+                        rebuildSelect(distSel, dList, allDistLabel);
+                        break;
+                    }
+                }
+            }
+            fetchVenues();
+        });
+    }
 
     if (!form || !resultsBox) return;
 
@@ -176,7 +265,13 @@ document.addEventListener('DOMContentLoaded', () => {
         foundTpl: <?= json_encode($t('catalog.found_count'), JSON_UNESCAPED_UNICODE) ?>
     };
 
-    const esc = (str) => String(str ?? '').replace(/[&<>"']/g, m => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[m]));
+    const esc = (str) => String(str ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&',
+        '<': '<',
+        '>': '>',
+        '"': '"',
+        "'": '''
+    }[m]));
 
     async function fetchVenues() {
         const params = new URLSearchParams(new FormData(form));
@@ -194,7 +289,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         resultsBox.innerHTML = data.venues.map((v, idx) => {
             const imgSrc = v.main_photo
-                ? `${baseUrl}/${v.main_photo.replace(/^\/+/, '')}`
+                ? `${baseUrl}/${v.main_photo.replace(/^\/+/, '')}?v=12`
                 : fallbacks[idx % fallbacks.length];
             const verifiedBadge = v.is_verified ? `<span class="tz-badge tz-badge-verified">✓ ${esc(labels.verified)}</span>` : '';
             const depBadge = v.deposit_amount <= 0
@@ -215,7 +310,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                         <h3 class="tz-venue-title">${esc(v.name)}</h3>
                         <div class="tz-venue-meta">
-                            <div>📍 ${esc(v.city)}${v.district ? ', ' + esc(v.district) : ''} — ${esc(v.address)}</div>
+                            <div>📍 ${v.region ? esc(v.region) + ', ' : ''}${esc(v.city)}${v.district ? ', ' + esc(v.district) : ''} — ${esc(v.address)}</div>
                             <div>👥 ${esc(labels.capacity)}: ${v.capacity_min}–${v.capacity_max} ${esc(labels.guests)}</div>
                         </div>
                         <div class="tz-venue-footer">
@@ -234,16 +329,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }).join('');
     }
 
-    document.querySelectorAll('.tz-cat-tab').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.tz-cat-tab').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            catHidden.value = btn.dataset.cat;
-            fetchVenues();
-        });
-    });
-
-    form.querySelectorAll('select, input[type="checkbox"]').forEach(el => {
+    form.querySelectorAll('select:not(#f-region):not(#f-city), input[type="checkbox"]').forEach(el => {
         el.addEventListener('change', fetchVenues);
     });
     let timer;
